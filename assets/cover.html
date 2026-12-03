@@ -50,7 +50,7 @@
   }
   .logo { width: 150px; height: auto; filter: drop-shadow(0 10px 18px var(--logo-shadow)); }
   h1 { font-size: 76px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
-  .lede { font-size: 27px; line-height: 1.4; color: var(--muted); }
+  .lede { font-size: 27px; line-height: 1.4; color: var(--muted); text-wrap: balance; }
   ol { list-style: none; display: flex; flex-direction: column; border-top: 1px solid var(--rule); counter-reset: step; }
   li { font-size: 20px; line-height: 1.4; display: flex; gap: 14px; align-items: baseline; padding-top: 16px; counter-increment: step; }
   li::before { content: '0' counter(step); font-family: 'Geist Mono', monospace; font-size: 16px; min-width: 26px; color: var(--accent); }
@@ -69,13 +69,12 @@
   <section class="copy">
     <img class="logo" src="icon.png" alt="">
     <h1>Power Sessions</h1>
-    <p class="lede">An overview of your Claude and Codex sessions across your projects.</p>
+    <p class="lede">A minimal view for your open sessions and quick actions.</p>
     <ol>
-      <li>See model, tokens, context and pull requests per session</li>
-      <li>Spot token-heavy models and long conversations</li>
-      <li>Keep the sessions you follow under Favourites</li>
-      <li>Compact a session directly, without switching to it</li>
-      <li>Create quick actions for the scripts you run most often</li>
+      <li>Every Claude and Codex session in one short list</li>
+      <li>Favourite sessions to track their performance</li>
+      <li>Model, tokens, context and turns at a glance</li>
+      <li>Run several commands as one quick action</li>
     </ol>
   </section>
   <div class="shots">
