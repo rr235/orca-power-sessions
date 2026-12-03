@@ -160,7 +160,7 @@ test('shows quick actions, sessions and projects, and starts an action', async (
     assert.equal(title('Draft post layout'), true, 'a tab Orca does not show')
     // The workspace Orca shows names its project in normal text, here the group outside every project.
     const project = (text: string) => view.findAll({ type: 'Text', text }).find((n) => n.props.size === 'xs')?.props.muted
-    assert.equal(project('mountin-knowledge-base'), false, 'the project Orca shows')
+    assert.equal(project('knowledge-base'), false, 'the project Orca shows')
     assert.equal(project('Platform'), true, 'a project Orca does not show')
     const line = view.find(row('Onboarding checklist for new tenants'))
     const closed = view.findAll({ type: 'Image' }).find((i) => i.props.alt === 'Show details of Onboarding checklist for new tenants')
@@ -176,7 +176,7 @@ test('shows quick actions, sessions and projects, and starts an action', async (
     assert.deepEqual(focused, ['p1 /w/platform'], 'the title shows its tab in Orca')
     assert.equal(title('Review search ranking change'), true, 'the pressed session is the one shown now')
     assert.equal(project('Platform'), false, 'and its project')
-    assert.equal(project('mountin-knowledge-base'), true)
+    assert.equal(project('knowledge-base'), true)
     assert.ok(view.find({ text: /^Opus 5\.5,\s*High$/ }), 'the title leaves the details open')
     await toggle('Onboarding checklist for new tenants')
     assert.equal(view.find({ text: /^Opus 5\.5,\s*High$/ }), null, 'the chevron again closes the details')
@@ -217,7 +217,7 @@ test('shows quick actions, sessions and projects, and starts an action', async (
     assert.equal(view.find({ type: 'Text', text: 'Tenant invite emails' })?.props.muted, true)
     // Pressing a pull request's row opens it in the default browser.
     await view.press({ type: 'ListItem', text: /#215/ })
-    assert.deepEqual(browsed().slice(1), ['https://github.com/mountin-io/platform/pull/215'])
+    assert.deepEqual(browsed().slice(1), ['https://github.com/acme/platform/pull/215'])
     assert.deepEqual(host.refusals, [], 'Orca allows both, since each comes from a press')
     // Orca draws what it accepts: a dropped component or prop would show up as a warning.
     assert.ok(view.find({ type: 'Progress' }), 'context bar')
@@ -573,7 +573,7 @@ test('shows a chat or a terminal session\'s tab from its title', async () => {
 
 test('groups a project\'s sessions by worktree when it has more than one', async () => {
   assert.deepEqual(
-    byWorktree(DEMO_WORKTREES.sessions.filter((s) => s.projectId === 'github:mountin-io/platform')).map((w) => [w.name, w.sessions.map((s) => s.key)]),
+    byWorktree(DEMO_WORKTREES.sessions.filter((s) => s.projectId === 'github:acme/platform')).map((w) => [w.name, w.sessions.map((s) => s.key)]),
     [
       ['issue-212-onboarding', ['p1', 'p5']],
       ['main', ['p4']]
@@ -607,7 +607,7 @@ test('groups a project\'s sessions by worktree when it has more than one', async
     // Personal Blog and the session outside every project each have sessions in one worktree.
     const before = (title: string) => texts[texts.indexOf(title) - 1]
     assert.equal(before('Draft post layout'), 'Personal Blog', 'no header when only one worktree has sessions')
-    assert.equal(before('Review search ranking change'), 'mountin-knowledge-base', 'a project with one worktree has no header')
+    assert.equal(before('Review search ranking change'), 'knowledge-base', 'a project with one worktree has no header')
     // A project's name has no icon.
     assert.ok(!view.findAll({ type: 'Image' }).some((i) => String(i.props.src).includes('/project-')), 'no project icon')
     // The details show the session's branch with the branch icon, not its worktree's name again.
