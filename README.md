@@ -1,51 +1,63 @@
 # Power Sessions
 
-See every Claude and Codex session across your Orca projects in one side panel. Check what each
-agent is doing and how much it has used, compact a long terminal session, and run your dev scripts.
+A minimal view for your open Claude and Codex sessions and your quick actions, in one Orca side panel.
+Favourite the sessions you follow to track their tokens and context, and run several commands as
+one quick action.
 
-![Power Sessions: the Orca side panel with sessions by project, session details and quick actions](assets/cover.png)
+**[Power Sessions on the Orca plugin page](https://orca.dev/plugins/rr235/orca-power-sessions)**
+
+![Power Sessions: the Orca side panel with Favourites, Claude and Codex sessions by project, and quick actions](assets/cover.png)
 
 ## Features
 
-- **See every session.** Claude and Codex sessions, grouped by project. A green dot marks an agent that is working.
-- **Check a session at a glance.** Status, model and reasoning effort, tokens, context, turns, tool calls and compactions, where available.
-- **Recognise model and turn warnings.** Fable and Astra model names show in the warning colour, as do long conversations.
-- **Follow the work.** Session details show the workspace branch and linked pull requests, which open in your browser.
-- **Compact in one press.** Compact a terminal session without switching to it.
-- **Jump to a session.** Open a terminal session’s tab, or a chat’s workspace, straight from the list.
-- **Run your scripts.** Quick actions start and stop a dev server, show its terminal and open its URL.
+### Sessions
 
-| Session details | Compact |
+- **One short list.** Every open Claude and Codex session, grouped by project and workspace. A green dot marks an agent that is working.
+- **Jump to a session.** Click a session to show its terminal tab, or a chat’s workspace. Click a project to open its main checkout.
+- **Details when you want them.** Expand a session for its status, model and reasoning effort, tokens, context, turns, tool calls and compactions, where available, with its branch and pull requests.
+- **Favourites.** Star a session to keep its details open above the list, and track how it runs.
+- **Warnings.** Fable and Astra model names show in the warning colour, as do long conversations.
+- **Compact in one press.** Compact a terminal session without switching to it.
+- **Hide empty projects.** One button lists only the projects that have a session.
+
+| Session details | Favourites |
 | --- | --- |
-| ![Session details with model, tokens, context, turns, branch and pull requests](assets/screenshots/session-details-prs-light.png) | ![Session details with the Compact button beside the status](assets/screenshots/compact-dark.png) |
+| ![Session details with model, tokens, context, turns, branch and pull requests](assets/screenshots/session-details-dark.png) | ![The Favourites section with two sessions and their details](assets/screenshots/favourites-dark.png) |
+
+### Quick actions
+
+- **Several commands, one press.** Save the commands you run often in a project, such as `git pull`, `bun install` and `bun run build`, as one action. They run in order in one terminal.
+- **Run, stop and open.** Start and stop an action, show its terminal and open its URL. A green dot marks a running action.
+- **An icon each.** Give an action an emoji, so you find it faster.
 
 | Quick actions | Add an action |
 | --- | --- |
-| ![Quick actions with two running servers and two stopped ones](assets/screenshots/quick-actions-list-dark.png) | ![The Add new action form with a project, name, command and URL](assets/screenshots/add-action-light.png) |
+| ![Quick actions with two running actions and four stopped ones](assets/screenshots/quick-actions-dark.png) | ![The Add new action form with a project, icon, name, three steps and a URL](assets/screenshots/add-action-dark.png) |
 
-More screenshots, in dark and light: [docs/features.md](docs/features.md).
+More detail on each feature: [docs/features.md](docs/features.md).
 
 ## Get started
 
 Requires **Orca 1.4.268+** with its CLI, on macOS. Pull request titles need **GitHub CLI (`gh`)**,
 signed in with access to your repositories.
 
-Install from GitHub with Orca’s CLI:
+Install it from the [Orca plugin page](https://orca.dev/plugins/rr235/orca-power-sessions): press
+**Open in Orca** and install it there. Or use Orca’s CLI:
 
 ```sh
 orca plugin install rr235/orca-power-sessions
 ```
 
-Review the access request, then run the approval command Orca prints.
+Review the access request, then approve it.
 
 1. Open **Power Sessions**, the lightning-bolt panel in Orca’s right sidebar. Your projects and sessions appear on their own.
-2. Click a session to show its terminal, or the workspace of a chat. Press the chevron beside it to expand or collapse its details. Click a project to open its main checkout. When it is awake and has no open tabs, your default agent starts there, as a chat or a terminal per your Orca settings. A sleeping project just opens.
-3. Press **Compact** in a terminal session's details to compact the conversation.
-4. Press the star before the time in a session's details to keep them open under **Favourites**, above the list. The star turns red; press it again to remove the session.
-5. Click **Favourites**, **Sessions** or **Quick actions** to collapse or expand that section.
-6. Press the activity button beside **Sessions** to show only projects with sessions. Press it again to show every project; the ones that return show a grey dot for a moment.
+2. Click a session to show its terminal, or the workspace of a chat. Press the chevron beside it to expand or collapse its details.
+3. Click a project to open its main checkout. If the project is awake and has no open tabs, your default agent starts there.
+4. Press the star in a session's details to keep them open under **Favourites**. Press it again to remove the session.
+5. Press **Compact** in a terminal session's details to compact the conversation.
+6. Press the activity button beside **Sessions** to show only projects with sessions.
 
-Apart from that first agent in an empty checkout, Power Sessions does not create sessions or worktrees. Open them in Orca as usual.
+Click **Favourites**, **Sessions** or **Quick actions** to collapse or expand that section.
 
 ## Quick actions
 
@@ -56,38 +68,23 @@ Apart from that first agent in an empty checkout, Power Sessions does not create
    show instead of the edit icon.
 4. Press **Add +**, then the action’s **Run** button.
 
-The steps run in order in the project’s main checkout, each once the one before succeeds, in one
-terminal the action then watches. A green dot
-marks a running action: the process on its port was started in that terminal. Closing the terminal
-or stopping the server clears the dot, and another service holding the same port never counts.
-When a Run prints its URL on a different port, the action switches to it, unless you typed one.
-Its controls show the server's terminal, stop it by closing that terminal, and open the URL once
-known. An action that has not watched a terminal yet can discover a server you started yourself
-in an Orca terminal, from the project's folder. It then keeps watching that terminal, including
-after the server stops. One started outside Orca, or by an agent, does not show as running.
-A stopped action has an edit button to change or delete it. Give an action an icon, one character
-or emoji, and its edit button shows that icon instead.
+The steps run in order in the project’s main checkout, in one terminal. A green dot marks a running
+action. Its controls show that terminal, stop it and open its URL. Edit or delete an action while
+it is stopped.
 
 ## Good to know
 
-- **Compact runs right away.** It sends `/compact` to the session's terminal. The button is disabled while the agent is working; it does not queue a compact. Chats have no Compact button, since Orca offers plugins no way to compact one.
-- **Turn colours.** Turns show in the warning colour above 20 and in red above 35, counted since the last compaction, or from the start before the first one.
-- **Context size.** Codex records its window. For Claude it is worked out as Claude Code does: the model's window, capped by an auto-compact window set in Claude Code's settings, `--autocompact` or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`.
-- **Missing usage.** Usage is read only from Claude and Codex transcripts. When it is unknown, the details show NA and an empty context bar, and the turns line says why.
-- **Chats.** Orca names the workspace on screen but not its tab, so a chat opens its workspace, and the session you last opened from the panel stays marked while its workspace is on screen.
-- **Refresh.** While visible, the panel reloads every 15 seconds. Agent status changes, workspace creation or removal, and any change in the focused workspace, such as a terminal closing, also trigger a reload. The refresh button beside **Sessions** collapses all details, except those in Favourites, and reloads.
+- **Compact runs right away.** It sends `/compact` to the session's terminal. The button is disabled while the agent is working. Chats have no Compact button.
+- **Turn colours.** Turns show in the warning colour above 20 and in red above 35, counted since the last compaction.
+- **Missing usage.** Usage is read only from Claude and Codex transcripts. When it is unknown, the details show NA.
+- **Refresh.** The panel reloads on its own. The refresh button beside **Sessions** also collapses all details, except those in Favourites.
 
-## What it reads and runs
+## Access
 
-Power Sessions runs code on your machine, so Orca asks you to approve it. It:
-
-- reads projects, workspaces, sessions and terminals with the Orca CLI
-- reads local Claude and Codex transcripts, found by the session ids Orca's plugin API gives, or by the agent's last reply
-- reads Claude Code's settings files and its list of running sessions, and the command line of those processes, for the model, effort and context window
-- looks up pull requests with `gh`, signed in as you
-- runs and closes quick-action terminals, reads their output and checks local ports
-- finds the terminal a quick action's server or command runs in from `ORCA_PANE_KEY` and `ORCA_TERMINAL_HANDLE`, read with `ps` from the server's process and its parents, or from commands in the foreground of a terminal; `ps` returns each one's whole environment, and only those two variables are kept
-- opens URLs and pull requests in your browser when you press their controls
+Power Sessions runs code on your machine, so Orca asks you to approve it. It reads your Orca
+projects, sessions and terminals, reads local Claude and Codex transcripts and Claude Code's
+settings for usage, looks up pull requests with `gh`, and runs your quick actions in Orca terminals.
+The full list is in [docs/development.md](docs/development.md#what-it-reads-and-runs).
 
 ## Development
 

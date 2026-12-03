@@ -1,6 +1,6 @@
 // Draws the screenshots of the plugin page in assets/plugin-page/, from the panel captures in
 // assets/screenshots/. Orca takes a screenshot of at least 1280×800 and a panel capture is narrower,
-// so each page shows its captures at twice their size on a 1600×1000 page in their colour scheme.
+// so each page shows its captures enlarged on a 1600×1000 page in their colour scheme.
 // Run `bun scripts/plugin-page.ts` after replacing a capture or changing PAGES. Needs Google Chrome.
 // The manifest's `screenshots` names these files, with the alt text and caption of each.
 import { execFileSync } from 'node:child_process'
@@ -14,15 +14,12 @@ type Capture = { file: string; height?: number }
 
 /** Page name -> its colour scheme and the captures on it, left to right. */
 const PAGES: Record<string, { scheme: Scheme; captures: Capture[] }> = {
-  '1-sessions': { scheme: 'dark', captures: [{ file: 'sessions-dark.png', height: 470 }] },
-  '2-session-details': { scheme: 'light', captures: [{ file: 'session-details-prs-light.png' }] },
-  '3-status-and-warnings': {
-    scheme: 'dark',
-    captures: [{ file: 'session-details-active-dark.png' }, { file: 'session-details-fable-dark.png' }]
-  },
-  '4-compact': { scheme: 'light', captures: [{ file: 'compact-light.png' }] },
-  '5-quick-actions': { scheme: 'dark', captures: [{ file: 'quick-actions-list-dark.png' }] },
-  '6-add-action': { scheme: 'light', captures: [{ file: 'add-action-light.png' }] }
+  '1-sessions': { scheme: 'dark', captures: [{ file: 'sessions-dark.png' }] },
+  '2-session-details': { scheme: 'dark', captures: [{ file: 'session-details-dark.png' }] },
+  '3-favourites': { scheme: 'dark', captures: [{ file: 'favourites-dark.png' }] },
+  '4-warnings': { scheme: 'dark', captures: [{ file: 'turns-warning-dark.png' }, { file: 'model-warning-dark.png' }] },
+  '5-quick-actions': { scheme: 'dark', captures: [{ file: 'quick-actions-dark.png' }] },
+  '6-add-action': { scheme: 'dark', captures: [{ file: 'add-action-dark.png' }] }
 }
 
 /** The page behind the captures, and the line around each one. */
@@ -33,8 +30,8 @@ const COLORS: Record<Scheme, { page: string; line: string; shadow: string }> = {
 
 const WIDTH = 1600
 const HEIGHT = 1000
-// A capture is in CSS pixels; twice that fills the page and stays sharp when Orca shows it smaller.
-const SCALE = 2
+// A capture is 480px wide: a 400px panel captured at 1.2 zoom. At 1.5 times, two fit side by side.
+const SCALE = 1.5
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 const root = join(import.meta.dir, '..')

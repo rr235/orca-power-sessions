@@ -30,3 +30,22 @@ Two scripts redraw generated images. Both need Google Chrome.
 
 Agent icons in `assets/agents/` use Orca’s Claude mark and the Codex mark from the Codex desktop
 app (`ChatGPT.app`).
+
+## What it reads and runs
+
+Power Sessions runs code on the user's machine, so Orca asks for approval. It:
+
+- reads projects, workspaces, sessions and terminals with the Orca CLI
+- reads local Claude and Codex transcripts, found by the session ids Orca's plugin API gives, or by the agent's last reply
+- reads Claude Code's settings files and its list of running sessions, and the command line of those processes, for the model, effort and context window
+- looks up pull requests with `gh`, signed in as the user
+- runs and closes quick-action terminals, reads their output and checks local ports
+- finds the terminal a quick action's server or command runs in from `ORCA_PANE_KEY` and `ORCA_TERMINAL_HANDLE`, read with `ps` from the server's process and its parents, or from commands in the foreground of a terminal; `ps` returns each one's whole environment, and only those two variables are kept
+- opens URLs and pull requests in the browser when their controls are pressed
+
+## How the panel behaves
+
+- **Context size.** Codex records its window. For Claude it is worked out as Claude Code does: the model's window, capped by an auto-compact window set in Claude Code's settings, `--autocompact` or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`.
+- **Chats.** Orca names the workspace on screen but not its tab, so a chat opens its workspace, and the session last opened from the panel stays marked while its workspace is on screen.
+- **Refresh.** While visible, the panel reloads every 15 seconds. Agent status changes, workspace creation or removal, and any change in the focused workspace, such as a terminal closing, also trigger a reload.
+- **Projects.** Clicking a project that is awake and has no open tabs starts the default agent there, as a chat or a terminal per the Orca settings. A sleeping project just opens. Apart from that, Power Sessions does not create sessions or worktrees.

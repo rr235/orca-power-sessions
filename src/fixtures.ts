@@ -14,9 +14,9 @@ const action = (id: string, name: string, steps: string[], projectId: string | n
 })
 
 const DEMO_ACTIONS: ActionStatus[] = [
-  action('platform', 'Platform', ['bun run stack:up', 'bun run dev:platform'], 'github:mountin-io/platform', 'http://demo.localhost:3100', true, 'term_demo'),
-  action('primer', 'Primer', ['bun run dev:primer'], 'github:mountin-io/platform', 'http://localhost:3200', false),
-  { ...action('website', 'Website', ['bun run dev:website'], 'github:mountin-io/platform', 'http://localhost:3300', true), icon: '🌐' },
+  action('platform', 'Platform', ['bun run stack:up', 'bun run dev:platform'], 'github:acme/platform', 'http://demo.localhost:3100', true, 'term_demo'),
+  action('primer', 'Primer', ['bun run dev:primer'], 'github:acme/platform', 'http://localhost:3200', false),
+  { ...action('website', 'Website', ['bun run dev:website'], 'github:acme/platform', 'http://localhost:3300', true), icon: '🌐' },
   { ...action('knowledgebase', 'KB', ['bun run dev'], null, 'http://localhost:3400', false), icon: '📚' },
   action('blog', 'Blog', ['bun run dev'], 'github:rr235/blog', null, false)
 ]
@@ -28,7 +28,7 @@ export const DEMO: Overview = {
       key: 'p1',
       worktreeId: 'r1::/w/platform',
       workspace: 'issue-212-onboarding',
-      projectId: 'github:mountin-io/platform',
+      projectId: 'github:acme/platform',
       project: 'Platform',
       agent: 'claude',
       agentIcon: 'assets/agents/claude.png',
@@ -40,8 +40,8 @@ export const DEMO: Overview = {
       tool: 'Bash: bun test onboarding',
       outcome: null,
       prs: [
-        { number: 212, url: 'https://github.com/mountin-io/platform/pull/212', state: 'open', title: 'Onboarding checklist for new tenants' },
-        { number: 215, url: 'https://github.com/mountin-io/platform/pull/215', state: null, title: null }
+        { number: 212, url: 'https://github.com/acme/platform/pull/212', state: 'open', title: 'Onboarding checklist for new tenants' },
+        { number: 215, url: 'https://github.com/acme/platform/pull/215', state: null, title: null }
       ]
     },
     {
@@ -49,7 +49,7 @@ export const DEMO: Overview = {
       worktreeId: 'r2::/w/kb',
       workspace: 'main',
       projectId: null,
-      project: 'mountin-knowledge-base',
+      project: 'knowledge-base',
       agent: 'codex',
       agentIcon: 'assets/agents/codex.png',
       title: 'Review search ranking change',
@@ -82,12 +82,12 @@ export const DEMO: Overview = {
   projects: [
     { id: 'github:rr235/crm', name: 'CRM', repo: 'rr235/crm', path: '/w/crm', repoIds: ['r4'], agents: 0 },
     { id: 'github:rr235/blog', name: 'Personal Blog', repo: 'rr235/blog', path: '/w/blog', repoIds: ['r3'], agents: 1 },
-    { id: 'github:mountin-io/platform', name: 'Platform', repo: 'mountin-io/platform', path: '/w/platform', repoIds: ['r1'], agents: 1 },
+    { id: 'github:acme/platform', name: 'Platform', repo: 'acme/platform', path: '/w/platform', repoIds: ['r1'], agents: 1 },
     { id: 'github:rr235/planner', name: 'Planner', repo: 'rr235/planner', path: '/w/planner', repoIds: ['r5'], agents: 0 }
   ]
 }
 
-const PLATFORM = 'github:mountin-io/platform'
+const PLATFORM = 'github:acme/platform'
 
 /**
  * DEMO with Platform in three workspaces, two of them with sessions: the main checkout's session

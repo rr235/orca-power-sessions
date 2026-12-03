@@ -6,7 +6,7 @@ import { DEMO, DEMO_USAGE, DEMO_WORKTREES } from './fixtures'
 const requests = {
   'overview.load': () => DEMO,
   'session.usage': () => DEMO_USAGE,
-  'pr.info': () => ({ 'https://github.com/mountin-io/platform/pull/215': { title: 'Tenant invite emails', state: 'merged' } }),
+  'pr.info': () => ({ 'https://github.com/acme/platform/pull/215': { title: 'Tenant invite emails', state: 'merged' } }),
   'server.start': () => null,
   'server.stop': () => null,
   'action.save': () => null,
