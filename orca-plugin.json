@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "power-sessions",
   "name": "Power Sessions",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "A minimal view for your open Claude and Codex sessions and quick actions. Favourite sessions to track their tokens and context, and run several commands in one click.",
   "author": {
     "name": "rr235",
