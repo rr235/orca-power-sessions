@@ -3,7 +3,7 @@
 See every Claude and Codex session across your Orca projects in one side panel. Check what each
 agent is doing and how much it has used, compact a long terminal session, and run your dev scripts.
 
-![Power Sessions: the Orca side panel with sessions by project, session details and quick actions](assets/cover.png)
+![Power Sessions: the Orca side panel with Favourites, sessions by project and quick actions](assets/cover.png)
 
 ## Features
 

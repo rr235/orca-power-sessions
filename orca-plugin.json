@@ -13,7 +13,7 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Power Sessions: the Orca side panel with sessions by project, session details with model, tokens, context and pull requests, and quick actions"
+    "alt": "Power Sessions: the Orca side panel with Favourites, sessions by project and workspace, and quick actions with their icons and run buttons"
   },
   "screenshots": [
     {

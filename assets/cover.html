@@ -4,48 +4,65 @@
 <meta charset="utf-8">
 <title>Power Sessions</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #ffffff;
-    --ink: #17181b;
-    --muted: #63656b;
-    --rule: #e6e6e3;
-    --accent: #a86400;
+    --bg: #131315;
+    --line: #27272c;
+    --ink: #f4f1ec;
+    --muted: #a8a6a2;
+    --rule: rgba(255, 255, 255, 0.12);
+    --accent: #ff7a2e;
+    --shadow: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 30px 70px rgba(0, 0, 0, 0.7);
+    --logo-shadow: rgba(0, 0, 0, 0.6);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1600px; height: 1000px; overflow: hidden; }
+  /* Flat near-black with a repeating line drawing of nuts and bolts. */
   body {
-    background: var(--bg);
+    background: var(--bg) url(cover-pattern.svg);
     color: var(--ink);
     font-family: 'Geist', system-ui, sans-serif;
     font-weight: 400;
     display: grid;
-    grid-template-columns: 580px 1fr;
+    grid-template-columns: 660px 1fr;
     align-items: center;
-    padding: 0 70px 0 110px;
-    gap: 40px;
-    position: relative;
+    padding: 0 60px 0 56px;
+    gap: 30px;
   }
-  .copy { display: flex; flex-direction: column; gap: 30px; }
-  .logo { width: 120px; height: auto; }
-  h1 { font-size: 76px; font-weight: 400; letter-spacing: -0.035em; line-height: 1; }
-  .lede { font-size: 27px; line-height: 1.4; color: var(--muted); font-weight: 300; }
+  /* The text sits on a plain plate, riveted at the corners, so the pattern stays behind it. */
+  .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    justify-content: center;
+    /* As tall as the session list beside it: the capture is 660x1208, shown 380px wide. */
+    height: calc(380px * 1208 / 660);
+    padding: 0 36px;
+    background:
+      radial-gradient(circle, var(--line) 5px, transparent 5.5px) 14px 14px / 12px 12px no-repeat,
+      radial-gradient(circle, var(--line) 5px, transparent 5.5px) calc(100% - 14px) 14px / 12px 12px no-repeat,
+      radial-gradient(circle, var(--line) 5px, transparent 5.5px) 14px calc(100% - 14px) / 12px 12px no-repeat,
+      radial-gradient(circle, var(--line) 5px, transparent 5.5px) calc(100% - 14px) calc(100% - 14px) / 12px 12px no-repeat,
+      var(--bg);
+    border: 2px solid var(--line);
+    border-radius: 24px;
+  }
+  .logo { width: 150px; height: auto; filter: drop-shadow(0 10px 18px var(--logo-shadow)); }
+  h1 { font-size: 76px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+  .lede { font-size: 27px; line-height: 1.4; color: var(--muted); }
   ol { list-style: none; display: flex; flex-direction: column; border-top: 1px solid var(--rule); counter-reset: step; }
   li { font-size: 20px; line-height: 1.4; display: flex; gap: 14px; align-items: baseline; padding-top: 16px; counter-increment: step; }
-  li::before { content: '0' counter(step); font-family: 'Geist Mono', monospace; font-size: 16px; color: var(--accent); min-width: 26px; }
-  /* Three separate shots, none overlapping: the session list on the left, cut in the gap below a
-     project so it ends level with the right column, which holds the pull requests above Quick actions. */
+  li::before { content: '0' counter(step); font-family: 'Geist Mono', monospace; font-size: 16px; min-width: 26px; color: var(--accent); }
+  /* One panel capture, cut in the gap above Quick actions: the session list on the left, Quick actions on the right. */
   .shots { display: flex; align-items: center; justify-content: center; gap: 24px; height: 1000px; }
-  .column { display: flex; flex-direction: column; gap: 15px; }
-  /* Each screenshot carries its own margin in its theme's background, with a small shadow around it. */
   .shot {
     border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 2px 4px rgba(16, 18, 27, 0.14), 0 8px 24px rgba(16, 18, 27, 0.24);
+    box-shadow: var(--shadow);
   }
-  .shot img { display: block; }
-  .sessions .clip { width: 408px; height: 510px; overflow: hidden; }
+  /* The panel captures are at twice their CSS size; showing them 380px wide keeps them sharp. */
+  .shot img { display: block; width: 380px; }
 </style>
 </head>
 <body>
@@ -56,18 +73,14 @@
     <ol>
       <li>See model, tokens, context and pull requests per session</li>
       <li>Spot token-heavy models and long conversations</li>
+      <li>Keep the sessions you follow under Favourites</li>
       <li>Compact a session directly, without switching to it</li>
       <li>Create quick actions for the scripts you run most often</li>
     </ol>
   </section>
   <div class="shots">
-    <div class="shot sessions">
-      <div class="clip"><img src="screenshots/cover-sessions-dark.png" alt=""></div>
-    </div>
-    <div class="column">
-      <div class="shot prs"><img src="screenshots/session-details-prs-light.png" alt=""></div>
-      <div class="shot quick"><img src="screenshots/cover-quick-actions-dark.png" alt=""></div>
-    </div>
+    <div class="shot"><img src="screenshots/cover-sessions-dark.png" alt=""></div>
+    <div class="shot"><img src="screenshots/cover-quick-actions-dark.png" alt=""></div>
   </div>
 </body>
 </html>
