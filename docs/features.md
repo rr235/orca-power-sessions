@@ -7,7 +7,8 @@ title to collapse or expand it.
 ## Sessions
 
 Every open Claude and Codex session, grouped by project in the order of Orca's sidebar. When a
-project's sessions run in more than one workspace, they sit under their workspace.
+project's sessions run in more than one workspace, they sit under their workspace. Sessions of
+Orca bots are left out.
 
 - **Working at a glance**: a green dot marks an agent that is working.
 - **Jump to a session**: click a session to show its terminal tab, or a chat's workspace. Click a project to open its main checkout.

@@ -24,12 +24,21 @@ const PS = JSON.stringify({
           { paneKey: 'c', agentType: 'claude', state: 'done', hasLivePty: false, stateStartedAt: 3 }
         ]
       },
-      { worktreeId: 'r-x::/c/x', repoId: 'r-x', displayName: 'feat', status: 'inactive', agents: [{ paneKey: 'd', agentType: 'claude', state: 'done', conversationName: 'Sleeping chat' }] }
+      { worktreeId: 'r-x::/c/x', repoId: 'r-x', displayName: 'feat', status: 'inactive', agents: [{ paneKey: 'd', agentType: 'claude', state: 'done', conversationName: 'Sleeping chat' }] },
+      {
+        worktreeId: 'folder:bot',
+        repoId: 'folder-workspace:bot',
+        repo: 'Bots',
+        bot: 'Dependencies sweeper',
+        botHome: true,
+        displayName: 'Dependencies sweeper',
+        agents: [{ paneKey: 'e', agentType: 'claude', state: 'done', displayName: 'Dependencies sweeper' }]
+      }
     ]
   }
 })
 
-test('lists live sessions by title, sleeping workspaces included', () => {
+test('lists live sessions by title, sleeping workspaces included and bot workspaces left out', () => {
   const sessions = parseSessions(PS, PROJECTS)
   assert.deepEqual(
     sessions.map((s) => [s.key, s.title, s.state, s.agentIcon]),
