@@ -33,6 +33,8 @@ export type PsRow = {
   status?: string
   branch?: string | null
   path?: string | null
+  /** The Orca bot the workspace is under, such as its home folder; the panel leaves bots out. */
+  bot?: string | null
   /** The workspace's place when the sidebar is sorted manually; `manualOrder` wins when set. */
   manualOrder?: number | null
   sortOrder?: number | null
@@ -104,7 +106,7 @@ function titleOf(agent: AgentRow, workspace: string): string {
 /**
  * Live agent sessions from `orca worktree ps --json`, by title, so the list holds still as agents
  * change state. Agents in a sleeping workspace (`inactive`) stay, as in Orca's sidebar; an agent
- * whose terminal is gone is left out.
+ * whose terminal is gone, or that runs in a bot's workspace, is left out.
  */
 export function parseSessions(psJson: string, projectsJson: string): Session[] {
   const projects = result<{ projects?: ProjectRow[] }>(projectsJson).projects ?? []
@@ -116,7 +118,7 @@ export function parseSessions(psJson: string, projectsJson: string): Session[] {
   }
   const rows = result<{ worktrees?: PsRow[] }>(psJson).worktrees ?? []
   const sessions = rows.flatMap((row) => {
-    if (!row.worktreeId) {
+    if (!row.worktreeId || row.bot) {
       return []
     }
     const project = row.repoId ? byRepo.get(row.repoId) : undefined
