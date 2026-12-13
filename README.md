@@ -72,6 +72,9 @@ The steps run in order in the project’s main checkout, in one terminal. A gree
 action. Its controls show that terminal, stop it and open its URL. Edit or delete an action while
 it is stopped.
 
+To reorder actions, or change several at once, press the settings button at the right of **Add
+action**. Edit the JSON, then press **Save**.
+
 ## Good to know
 
 - **Compact runs right away.** It sends `/compact` to the session's terminal. The button is disabled while the agent is working. Chats have no Compact button.

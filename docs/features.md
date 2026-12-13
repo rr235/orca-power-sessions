@@ -63,6 +63,7 @@ Save the commands you run often in a project, such as a dev server or a build, a
 - **Terminal and URL**: show the action’s tracked terminal, or open its URL in your browser once known.
 - **Icon**: give an action one character or emoji, and its row shows that in place of the edit icon. Press the icon to edit the action.
 - **Edit**: change a stopped action's project, name, icon, steps or URL, or delete it. Remove a step with its ×.
+- **Edit as JSON**: the settings button at the right of **Add action** opens every action as JSON. Move an entry to reorder, edit its fields, leave it out to remove it, or add one without an `id`, then press **Save** (or ⌘ Enter). A wrong entry is named and nothing is saved. A running action can move or be renamed, but not removed or given new steps or a new project.
 
 ![Quick actions with two running actions and four stopped ones](../assets/screenshots/quick-actions-dark.png)
 

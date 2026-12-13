@@ -5,7 +5,7 @@
 // address is learned again from what the server prints at each start.
 import { terminalAlive, terminalByTitle } from '../orca/terminals'
 import type { Project, QuickAction, QuickActionInput } from '../protocol'
-import { isOneCharacter, normalUrl, runCommand } from '../shared'
+import { actionInputs, isOneCharacter, normalUrl, runCommand } from '../shared'
 
 /** The terminal title a quick action's terminal gets, so it is found again after a worker restart. The
  *  prefix keeps it apart from agent terminals, which take their conversation's name. */
@@ -167,6 +167,49 @@ export function saveAction(actions: QuickAction[], input: QuickActionInput, proj
     }
   }
   return actions.map((a) => (a.id === existing.id ? next : a))
+}
+
+/** Whether the JSON editor's entry shows the stored action as it is, so saving it changes nothing. */
+const unchanged = (a: QuickAction, input: QuickActionInput) =>
+  a.name === input.name &&
+  (a.icon ?? '') === (input.icon ?? '') &&
+  (a.projectId ?? '') === input.projectId &&
+  (a.url ?? '') === (input.url ?? '') &&
+  JSON.stringify(a.steps) === JSON.stringify(input.steps)
+
+/**
+ * The list the JSON editor saved, in its order: an entry left as shown kept as stored, an edited one
+ * saved as `saveAction` saves one, one without `id` added, and the actions it leaves out `removed`.
+ * Only actions the editor showed (`shown`) are removed: one added elsewhere meanwhile stays, last.
+ * Nothing changes when one entry fails.
+ */
+export function replaceActions(
+  actions: QuickAction[],
+  value: unknown,
+  projects: readonly Project[],
+  newId: (name: string) => string,
+  shown: readonly string[] = actions.map((a) => a.id)
+): { list: QuickAction[]; removed: string[] } {
+  const inputs = actionInputs(value)
+  if (typeof inputs === 'string') {
+    throw invalid(inputs)
+  }
+  const edited = inputs.map((input, i) => {
+    const stored = input.id ? actions.find((a) => a.id === input.id) : undefined
+    if (stored && unchanged(stored, input)) {
+      return stored
+    }
+    try {
+      const saved = saveAction(actions, input, projects, newId(input.name))
+      return input.id ? (saved.find((a) => a.id === input.id) as QuickAction) : saved[saved.length - 1]
+    } catch (error) {
+      const name = input.name.trim()
+      throw invalid(`Action ${i + 1}${name ? ` (${name})` : ''}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  })
+  const kept = new Set(edited.map((a) => a.id))
+  const left = actions.filter((a) => !kept.has(a.id))
+  return { list: [...edited, ...left.filter((a) => !shown.includes(a.id))], removed: left.filter((a) => shown.includes(a.id)).map((a) => a.id) }
 }
 
 /** The process ids `lsof -t` prints, one per line. */

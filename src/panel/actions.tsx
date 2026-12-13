@@ -2,10 +2,10 @@
 // adds or edits one, with a row per step.
 import { Box, Button, Code, IconButton, Input, plugin, read, Select, set, shell, Text, Textarea, update } from 'orca'
 import type { ActionStatus, Project, QuickActionInput } from '../protocol'
-import { isOneCharacter, normalUrl, runCommand } from '../shared'
+import { actionInputs, actionsJson, isOneCharacter, normalUrl, runCommand } from '../shared'
 import { startingActions } from './quick-action-polling'
 import { DOT_PX } from './sessions'
-import { act, actionError, busy, closeForm, draft, editing, formError, NEW_ACTION, startAction } from './state'
+import { ACTIONS_JSON, act, actionError, busy, closeForm, draft, editing, formError, jsonDraft, load, NEW_ACTION, startAction } from './state'
 import type { Draft } from './state'
 
 // Both open in the default browser; Orca allows it only from the press itself.
@@ -203,6 +203,129 @@ function StepRows({ steps, onChange }: { steps: string[]; onChange: (steps: stri
       <Box direction="row">
         <Button variant="ghost" size="xs" tooltip="Add a command to run after the last one" onPress={() => onChange([...steps, ''])}>
           Add step +
+        </Button>
+      </Box>
+    </Box>
+  )
+}
+
+/** Opens the JSON editor with every quick action, in their order. */
+export function editActionsJson(actions: ActionStatus[]): void {
+  set(jsonDraft, { text: actionsJson(actions), shown: actions.map((a) => a.id) })
+  set(formError, null)
+  set(editing, ACTIONS_JSON)
+}
+
+/** The settings button at the right edge of Add action's row: opens the JSON editor, then closes it. */
+export function ActionsJsonButton({ actions }: { actions: ActionStatus[] }) {
+  const open = read(editing) === ACTIONS_JSON
+  return (
+    <Box direction="row" align="center" justify="center" width={SLOT_PX} minWidth={SLOT_PX} shrink={false}>
+      <IconButton
+        icon={open ? 'close' : 'settings'}
+        label={open ? 'Close actions JSON' : 'Edit actions as JSON'}
+        tooltip={open ? 'Close actions JSON' : 'Edit, reorder, add or remove actions as JSON'}
+        size="xs"
+        variant="ghost"
+        onPress={() => (open ? closeForm() : editActionsJson(actions))}
+      />
+    </Box>
+  )
+}
+
+/**
+ * What the JSON editor's text would do wrong, or the list to save. A running action cannot be
+ * removed or get new steps or a new project, as its form cannot either.
+ */
+export function jsonProblem(text: string, actions: readonly ActionStatus[]): string | QuickActionInput[] {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch (error) {
+    return `Not valid JSON: ${error instanceof Error ? error.message : String(error)}`
+  }
+  const inputs = actionInputs(value)
+  if (typeof inputs === 'string') {
+    return inputs
+  }
+  const commandOf = (steps: readonly string[]) => runCommand(steps.map((step) => step.trim()).filter(Boolean))
+  for (const running of actions.filter((a) => a.up)) {
+    const input = inputs.find((i) => i.id === running.id)
+    if (!input) {
+      return `Stop ${running.name} before removing it.`
+    }
+    if (input.projectId !== (running.projectId ?? '') || commandOf(input.steps) !== commandOf(running.steps)) {
+      return `Stop ${running.name} before changing its steps or project.`
+    }
+  }
+  return inputs
+}
+
+async function saveJson(actions: ActionStatus[]): Promise<void> {
+  const { text, shown } = read(jsonDraft)
+  const checked = jsonProblem(text, actions)
+  if (typeof checked === 'string') {
+    set(formError, checked)
+    return
+  }
+  if (read(busy)['action:save']) {
+    return
+  }
+  update(busy, (b) => ({ ...b, 'action:save': true }))
+  try {
+    await plugin.request('action.replaceAll', { actions: checked, shown })
+    closeForm()
+  } catch (error) {
+    // The worker checks each entry again and names the first wrong one, such as an unknown project;
+    // Orca puts the plugin and request before its message.
+    const message = error instanceof Error ? error.message.replace(/^.*? with invalid_params: /, '') : ''
+    set(formError, message || 'Could not save the actions.')
+  } finally {
+    update(busy, ({ 'action:save': _, ...rest }) => rest)
+  }
+  await load()
+}
+
+// The JSON editor's height in lines: the whole list up to Orca's limit.
+const JSON_ROWS = { min: 6, max: 20 }
+
+/** Every quick action as JSON, to reorder, edit, add or remove them in one save. */
+export function ActionsJsonEditor({ actions }: { actions: ActionStatus[] }) {
+  const { text } = read(jsonDraft)
+  const problem = read(formError)
+  const saving = Boolean(read(busy)['action:save'])
+  const rows = Math.min(JSON_ROWS.max, Math.max(JSON_ROWS.min, text.split('\n').length))
+  return (
+    <Box background="accent" radius="lg" padding="sm" gap="md" margin="xs">
+      <Box gap="xs">
+        <Text size="sm">Edit actions as JSON</Text>
+        <Text size="xs" muted>
+          Move an entry to reorder. Leave out an entry to remove it, or its id to add a new action with a projectId from another one.
+        </Text>
+      </Box>
+      <Textarea
+        label="Quick actions JSON"
+        labelHidden
+        value={text}
+        rows={rows}
+        invalid={Boolean(problem)}
+        onChange={(value) => {
+          update(jsonDraft, (current) => ({ ...current, text: value }))
+          set(formError, null)
+        }}
+        onSubmit={() => void saveJson(actions)}
+      />
+      {problem ? (
+        <Text size="xs" tone="danger">
+          {problem}
+        </Text>
+      ) : null}
+      <Box direction="row" align="center" justify="end" gap="xs">
+        <Button variant="ghost" size="xs" disabled={saving} onPress={closeForm}>
+          Cancel
+        </Button>
+        <Button variant="solid" tone="neutral" size="xs" disabled={saving} onPress={() => void saveJson(actions)}>
+          Save
         </Button>
       </Box>
     </Box>

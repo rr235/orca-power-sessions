@@ -7,7 +7,7 @@ import { outputCursor, terminalTail } from '../orca/terminals'
 import type { ActionStatus, Project, QuickAction, QuickActionInput } from '../protocol'
 import { runCommand } from '../shared'
 import { probe } from './ports'
-import { actionTerminals, linkProjects, printedUrl, relearnedUrl, runStates, saveAction, startStep, terminalTitle } from './rules'
+import { actionTerminals, linkProjects, printedUrl, relearnedUrl, replaceActions, runStates, saveAction, startStep, terminalTitle } from './rules'
 import type { RunObservation, RunState } from './rules'
 import { actionStore } from './store'
 import type { Handles } from './store'
@@ -184,5 +184,18 @@ export function quickActions(orca: OrcaWorkerApi) {
     return null
   }
 
-  return { read, statuses, start, stop, save, delete: remove }
+  async function replaceAll(value: unknown, shown: readonly string[] | undefined, projects: readonly Project[]): Promise<null> {
+    let removed: string[] = []
+    await store.change((current) => {
+      const replaced = replaceActions(current, value, projects, newId, shown)
+      removed = replaced.removed
+      return replaced.list
+    })
+    for (const id of removed) {
+      await store.forgetTerminal(id)
+    }
+    return null
+  }
+
+  return { read, statuses, start, stop, save, replaceAll, delete: remove }
 }

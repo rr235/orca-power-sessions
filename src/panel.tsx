@@ -2,10 +2,11 @@
 // sessions under it. No build step: Orca strips the types and compiles the JSX when it loads. Its
 // state is in panel/state.ts, the session and quick action components beside it in panel/.
 import { Box, Callout, IconButton, List, ListItem, on, read, Skeleton, Stack, storage, Text, type PanelContext } from 'orca'
-import { ActionCard, ActionForm, editAction, LabelledButton } from './panel/actions'
+import { ActionCard, ActionForm, ActionsJsonButton, ActionsJsonEditor, editAction, LabelledButton } from './panel/actions'
 import { ICON_INSET_PX, NoActionsNote, NoProjectsNote, SectionDescription } from './panel/section-notes'
 import { groups, ProjectGroup, SessionRow } from './panel/sessions'
 import {
+  ACTIONS_JSON,
   actionError,
   closeForm,
   editing,
@@ -222,16 +223,24 @@ export default function Panel() {
                       <Box paddingY="sm">
                         <ActionForm key={form} id={null} actions={data.servers} projects={data.projects} />
                       </Box>
+                    ) : form === ACTIONS_JSON ? (
+                      <Box paddingY="sm">
+                        <ActionsJsonEditor actions={data.servers} />
+                      </Box>
                     ) : null}
-                    {/* Starts where the header's arrow and description do. */}
-                    <Box direction="row" gap="none" paddingX="xs">
+                    {/* Starts where the header's arrow and description do; the JSON editor's settings
+                        button sits at the right edge, under the actions' Run buttons. */}
+                    <Box direction="row" align="center" gap="none" paddingX="xs">
                       <Box width={ICON_INSET_PX} minWidth={ICON_INSET_PX} shrink={false} />
-                      <LabelledButton
-                        text="Add action"
-                        icon={form === NEW_ACTION ? 'close' : 'add'}
-                        tooltip={form === NEW_ACTION ? 'Close new action' : undefined}
-                        onPress={() => (form === NEW_ACTION ? closeForm() : editAction(null))}
-                      />
+                      <Box grow minWidth={0}>
+                        <LabelledButton
+                          text="Add action"
+                          icon={form === NEW_ACTION ? 'close' : 'add'}
+                          tooltip={form === NEW_ACTION ? 'Close new action' : undefined}
+                          onPress={() => (form === NEW_ACTION ? closeForm() : editAction(null))}
+                        />
+                      </Box>
+                      <ActionsJsonButton actions={data.servers} />
                     </Box>
                   </Stack>
                 </Stack>
