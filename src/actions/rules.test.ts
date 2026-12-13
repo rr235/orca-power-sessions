@@ -1,7 +1,7 @@
 import { assert, test } from 'orca/testing'
 import type { Project, QuickAction } from '../protocol'
-import { linkProjects, listenerPids, listenersInFolder, portOf, printedUrl, orcaVariables, processFolders, processParent, relearnedUrl, saveAction, storedActions } from './rules'
-import { runCommand } from '../shared'
+import { linkProjects, listenerPids, listenersInFolder, portOf, printedUrl, orcaVariables, processFolders, processParent, relearnedUrl, replaceActions, runningActionProblem, saveAction, storedActions } from './rules'
+import { actionInputs, actionsJson, runCommand } from '../shared'
 
 test('finds the address a dev server printed, preferring its Local line', () => {
   // Vite, after another service printed its own address first.
@@ -140,4 +140,59 @@ test('keeps only the two Orca variables from an environment', () => {
     [6, { paneKey: null, handle: null }],
     [7, { paneKey: null, handle: null }]
   ])
+})
+
+test('the JSON editor reorders, edits, adds and removes actions in one save', () => {
+  const web = { ...linkProjects([WEB], PROJECT_LIST)[0], icon: '🌐' }
+  const api: QuickAction = { id: 'api', name: 'API', steps: ['bun run api'], command: 'bun run api', projectId: 'p-api', path: '/c/api', url: 'http://localhost:4000', urlTyped: true }
+  const docs: QuickAction = { id: 'docs', name: 'Docs', steps: ['bun run docs'], command: 'bun run docs', projectId: 'p-web', path: '/c/web', url: null }
+  const shown = JSON.parse(actionsJson([web, api, docs]))
+  assert.deepEqual(Object.keys(shown[0]), ['id', 'name', 'icon', 'projectId', 'steps', 'url'])
+  assert.deepEqual([shown[2].icon, shown[2].url], ['', ''], 'no icon or URL shows empty')
+
+  // API first, Web renamed without its icon, Docs left out, and a new action without an id.
+  const edited = [shown[1], { ...shown[0], name: 'Website', icon: '' }, { name: 'Build', projectId: 'p-api', steps: ['bun run build'] }]
+  const { list, removed } = replaceActions([web, api, docs], edited, PROJECT_LIST, () => 'build-1')
+  assert.deepEqual(list.map((a) => a.id), ['api', 'web', 'build-1'])
+  assert.deepEqual(list[0], api, 'unchanged: still the typed address')
+  assert.deepEqual([list[1].name, list[1].icon, list[1].url, list[1].urlTyped], ['Website', undefined, 'http://localhost:3000', false])
+  assert.deepEqual([list[2].path, list[2].url], ['/c/api', null])
+  assert.deepEqual(removed, ['docs'])
+  assert.deepEqual(replaceActions([web, api], [], PROJECT_LIST, () => 'x'), { list: [], removed: ['web', 'api'] })
+})
+
+test('the JSON editor saves its own text unchanged or reordered, an unlinked action included', () => {
+  const unlinked: QuickAction = { ...WEB, id: 'old', path: '/elsewhere' }
+  const api: QuickAction = { id: 'api', name: 'API', steps: ['bun run api'], command: 'bun run api', projectId: 'p-api', path: '/c/api', url: null, icon: '🚀' }
+  const shown = JSON.parse(actionsJson([unlinked, api]))
+  assert.deepEqual(replaceActions([unlinked, api], shown, PROJECT_LIST, () => 'x'), { list: [unlinked, api], removed: [] })
+  assert.deepEqual(replaceActions([unlinked, api], [...shown].reverse(), PROJECT_LIST, () => 'x').list, [api, unlinked])
+  // An action added in another panel after the editor opened with `old` and `api` stays, last.
+  const added: QuickAction = { ...api, id: 'added', name: 'Added' }
+  assert.deepEqual(replaceActions([unlinked, api, added], [shown[1]], PROJECT_LIST, () => 'x', ['old', 'api']), { list: [api, added], removed: ['old'] })
+})
+
+test('the JSON editor names the first wrong entry and saves nothing', () => {
+  const web = linkProjects([WEB], PROJECT_LIST)[0]
+  const entry = { id: 'web', name: 'Web', projectId: 'p-web', steps: ['bun run dev'] }
+  const fails = (value: unknown, message: RegExp) => assert.throws(() => replaceActions([web], value, PROJECT_LIST, () => 'x'), message)
+  fails({ actions: [] }, /The JSON is a list of actions/)
+  fails([entry, 'web'], /^Error: Action 2 is not an object\.$/)
+  fails([{ ...entry, steps: 'bun run dev' }], /Action 1: steps is a list of commands/)
+  fails([{ ...entry, projectId: 3 }], /Action 1: projectId is text/)
+  fails([entry, entry], /Action 2: id web is used twice/)
+  fails([{ ...entry, id: 'gone' }], /Action 1 \(Web\): Unknown quick action gone/)
+  fails([{ ...entry, projectId: 'p-cloud' }], /Action 1 \(Web\): Choose a project with a main checkout/)
+  fails([entry, { name: ' ', projectId: 'p-web', steps: ['x'] }], /Action 2: A quick action needs a name/)
+  fails([{ ...entry, url: 'ftp://x' }], /Action 1 \(Web\): Not a web address/)
+  assert.equal(typeof actionInputs([{ ...entry, id: '' }]), 'string', 'an empty id is not a new action')
+})
+
+test('a running action permits metadata edits but must stop before removal or execution changes', () => {
+  const web = linkProjects([WEB], PROJECT_LIST)[0]
+  assert.equal(runningActionProblem(web, { ...web, name: 'Website', icon: '🌐', url: 'http://localhost:4000' }), null)
+  assert.equal(runningActionProblem(web, undefined), 'Stop Web before removing it.')
+  for (const change of [{ steps: ['bun run build'] }, { projectId: 'p-api' }, { path: '/moved/checkout' }]) {
+    assert.equal(runningActionProblem(web, { ...web, ...change }), 'Stop Web before changing its steps or project.')
+  }
 })

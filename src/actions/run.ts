@@ -7,7 +7,7 @@ import { outputCursor, terminalTail } from '../orca/terminals'
 import type { ActionStatus, Project, QuickAction, QuickActionInput } from '../protocol'
 import { runCommand } from '../shared'
 import { probe } from './ports'
-import { actionTerminals, linkProjects, printedUrl, relearnedUrl, runStates, saveAction, startStep, terminalTitle } from './rules'
+import { actionTerminals, linkProjects, printedUrl, relearnedUrl, replaceActions, runningActionProblem, runState, runStates, saveAction, startStep, terminalTitle } from './rules'
 import type { RunObservation, RunState } from './rules'
 import { actionStore } from './store'
 import type { Handles } from './store'
@@ -99,14 +99,20 @@ export function quickActions(orca: OrcaWorkerApi) {
     }))
   }
 
-  /** The quick action's run state now, with the terminal the panel started it in, asking lsof even when the port check fails. */
-  async function stateNow(a: QuickAction): Promise<RunState & { own: string | null; commandRunning: boolean }> {
+  /** Read live run state without writing, so replacement checks can run inside the storage queue. */
+  async function observeNow(a: QuickAction) {
     const [list, terminalsJson, known] = await Promise.all([store.actions(), listTerminals(), store.handles()])
     const own = actionTerminals(list, terminalsJson, known)
     const mine = own[a.id] ?? null
     const agents = async () => agentPanes(await listWorkspaces())
     const ports = probe(terminalsJson, agents, log)
     const [observed, running] = await Promise.all([ports.observe(a, mine, true), mine ? ports.commandRunning(mine) : Promise.resolve(false)])
+    return { terminalsJson, observed, running, state: runState(a, own, observed) }
+  }
+
+  /** The quick action's run state now, with the terminal the panel started it in, asking lsof even when the port check fails. */
+  async function stateNow(a: QuickAction): Promise<RunState & { own: string | null; commandRunning: boolean }> {
+    const { terminalsJson, observed, running } = await observeNow(a)
     const watched = await watchStates([a], terminalsJson, [observed])
     const state = watched.states[0]
     return { ...state, own: watched.terminals[a.id] ?? null, commandRunning: running }
@@ -184,5 +190,29 @@ export function quickActions(orca: OrcaWorkerApi) {
     return null
   }
 
-  return { read, statuses, start, stop, save, delete: remove }
+  async function replaceAll(value: unknown, shown: readonly string[] | undefined, projects: readonly Project[]): Promise<null> {
+    let removed: string[] = []
+    await store.change(async (current) => {
+      const replaced = replaceActions(current, value, projects, newId, shown)
+      await Promise.all(
+        current.map(async (action) => {
+          const problem = runningActionProblem(action, replaced.list.find((a) => a.id === action.id))
+          if (problem) {
+            const { state, running } = await observeNow(action)
+            if (state.up || running || starting.has(action.id)) {
+              throw Object.assign(new Error(problem), { code: 'invalid_params' })
+            }
+          }
+        })
+      )
+      removed = replaced.removed
+      return replaced.list
+    })
+    for (const id of removed) {
+      await store.forgetTerminal(id)
+    }
+    return null
+  }
+
+  return { read, statuses, start, stop, save, replaceAll, delete: remove }
 }

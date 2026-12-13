@@ -61,6 +61,10 @@ export const closeForm = () => set(editing, null)
 export type Draft = { name: string; steps: string[]; projectId: string; url: string; icon: string }
 export const draft = atom<Draft>({ name: '', steps: [''], projectId: '', url: '', icon: '' })
 export const formError = atom<string | null>(null)
+// `editing` while the JSON editor of every quick action is open, the text it holds, and the ids it
+// opened with: only those can be removed, so an action added elsewhere meanwhile stays.
+export const ACTIONS_JSON = ':json'
+export const jsonDraft = atom<{ text: string; shown: string[] }>({ text: '', shown: [] })
 export const actionError = atom<string | null>(null)
 
 let loadSeq = 0

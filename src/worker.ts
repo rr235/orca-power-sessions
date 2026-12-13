@@ -27,6 +27,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('server.start', ({ id }) => actions.start(id))
   orca.panels.handle('server.stop', ({ id }) => actions.stop(id))
   orca.panels.handle('action.save', async (input) => actions.save(input, await projects()))
+  orca.panels.handle('action.replaceAll', async ({ actions: list, shown }) => actions.replaceAll(list, Array.isArray(shown) ? shown : undefined, await projects()))
   orca.panels.handle('action.delete', ({ id }) => actions.delete(id))
   orca.panels.handle('session.compact', ({ key }) => sessions.compact(key))
   orca.panels.handle('session.selected', () => sessions.selected())

@@ -138,6 +138,10 @@ declare module 'orca' {
     'server.stop': { input: { id: string }; output: null }
     /** Adds a quick action, or changes the one with this `id`. */
     'action.save': { input: QuickActionInput; output: null }
+    /** Replaces the quick actions with this list, in its order: an entry without `id` is added, an
+     *  action of `shown` (the ones the editor opened with) left out is removed. Rejects the whole
+     *  list when one entry is wrong. */
+    'action.replaceAll': { input: { actions: QuickActionInput[]; shown: string[] }; output: null }
     /** Removes a quick action; a terminal it runs in stays open. */
     'action.delete': { input: { id: string }; output: null }
     /** Sends `/compact` to the session's terminal. Rejects for a chat, which Orca offers no way to compact. */
