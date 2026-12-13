@@ -225,7 +225,7 @@ export default function Panel() {
                       </Box>
                     ) : form === ACTIONS_JSON ? (
                       <Box paddingY="sm">
-                        <ActionsJsonEditor actions={data.servers} />
+                        <ActionsJsonEditor />
                       </Box>
                     ) : null}
                     {/* Starts where the header's arrow and description do; the JSON editor's settings

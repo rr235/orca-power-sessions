@@ -46,10 +46,10 @@ export function actionStore(storage: OrcaWorkerApi['storage']) {
   }
 
   // Changes to the stored list run one at a time, so a save and a learned address never overwrite each other.
-  function change(edit: (actions: QuickAction[]) => QuickAction[]): Promise<QuickAction[]> {
+  function change(edit: (actions: QuickAction[]) => QuickAction[] | Promise<QuickAction[]>): Promise<QuickAction[]> {
     return write(async () => {
       const current = await actions()
-      const edited = edit(current)
+      const edited = await edit(current)
       if (JSON.stringify(edited) !== JSON.stringify(current)) {
         await storage.set(ACTIONS_KEY, edited)
       }

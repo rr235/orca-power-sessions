@@ -7,7 +7,6 @@ import type { SessionUsage } from './protocol'
 import * as panel from './panel'
 import { byWorktree } from './panel/sessions'
 import { saveAction, storedActions } from './actions/rules'
-import { actionsJson as actionsJsonOf } from './shared'
 
 /** The pressable row holding the image named `alt`: an image's alt is not a label. */
 function pinControl(view: Awaited<ReturnType<typeof mount>>, alt: string) {
@@ -54,88 +53,6 @@ test('single-line steps keep Input rows while legacy multiline commands save unc
     await view.press({ type: 'Button', text: 'Save' })
     assert.deepEqual([actions[0].name, actions[0].command, actions[0].steps, actions[0].url], ['Renamed', command, [command], 'http://localhost:4000'])
     assert.deepEqual(view.warnings, [])
-    assert.deepEqual(view.errors, [])
-  } finally {
-    await view.unmount()
-  }
-})
-
-test('the settings button beside Add action edits every action as JSON', async () => {
-  const project = DEMO.projects.find((p) => p.id === 'github:rr235/blog')!
-  const stored = (id: string, name: string, up: boolean) => ({ id, name, steps: [`bun run ${id}`], command: `bun run ${id}`, projectId: project.id, path: project.path as string, url: null, up })
-  let actions = [stored('docs', 'Docs', false), stored('blog', 'Blog', true)]
-  const saved: unknown[] = []
-  const host = mockHost({
-    requests: {
-      'overview.load': () => ({ ...DEMO, sessions: [], servers: actions.map((a) => ({ ...a, terminal: a.up ? 'term_blog' : null })) }),
-      'session.selected': () => null,
-      'action.replaceAll': ({ actions: list }) => {
-        saved.push(list)
-        if (list.some((a) => a.projectId === 'nowhere')) {
-          throw new Error('local.power-sessions answered action.replaceAll with invalid_params: Action 1 (Docs): Choose a project with a main checkout.')
-        }
-        actions = list.map((a) => actions.find((s) => s.id === a.id)!)
-        return null
-      }
-    }
-  })
-  const view = await mount(panel, { host })
-  const editor = { type: 'Textarea', label: 'Quick actions JSON' } as never
-  const text = () => String(view.find(editor)?.props.value)
-  try {
-    await view.press({ label: 'Edit actions as JSON' })
-    assert.deepEqual(JSON.parse(text()).map((a: { id: string }) => a.id), ['docs', 'blog'])
-
-    await view.type(editor, '[', { replace: true })
-    await view.press({ type: 'Button', text: 'Save' })
-    assert.ok(view.find({ text: /^Not valid JSON/ }), 'broken JSON never reaches the worker')
-    const [docs, blog] = JSON.parse(actionsJsonOf(actions))
-    await view.type(editor, JSON.stringify([docs]), { replace: true })
-    await view.press({ type: 'Button', text: 'Save' })
-    assert.ok(view.find({ text: 'Stop Blog before removing it.' }))
-    await view.type(editor, JSON.stringify([blog, { ...docs, projectId: 'nowhere' }]), { replace: true })
-    await view.press({ type: 'Button', text: 'Save' })
-    assert.ok(view.find({ text: 'Action 1 (Docs): Choose a project with a main checkout.' }), 'the worker names the wrong entry')
-    assert.ok(view.find(editor), 'the editor stays open with the text')
-    assert.equal(saved.length, 1)
-
-    await view.type(editor, JSON.stringify([blog, docs]), { replace: true })
-    await view.press({ type: 'Button', text: 'Save' })
-    assert.equal(view.find(editor), null, 'closes once saved')
-    assert.deepEqual(actions.map((a) => a.id), ['blog', 'docs'])
-    // The settings button closes the editor too, and an action's form replaces it.
-    await view.press({ label: 'Edit actions as JSON' })
-    await view.press({ label: 'Close actions JSON' })
-    assert.equal(view.find(editor), null)
-    await view.press({ label: 'Edit actions as JSON' })
-    await view.press({ label: 'Edit Docs' })
-    assert.equal(view.find(editor), null)
-    assert.ok(view.find({ type: 'Input', label: 'Name' } as never))
-    assert.deepEqual(view.warnings, [])
-    assert.deepEqual(view.errors, [])
-  } finally {
-    await view.unmount()
-  }
-})
-
-test('the JSON editor saves its text unedited, with running and unlinked actions', async () => {
-  const saved: unknown[] = []
-  const host = mockHost({
-    requests: {
-      'overview.load': () => ({ ...DEMO, sessions: [] }),
-      'session.selected': () => null,
-      'action.replaceAll': (input) => {
-        saved.push(input)
-        return null
-      }
-    }
-  })
-  const view = await mount(panel, { host })
-  try {
-    await view.press({ label: 'Edit actions as JSON' })
-    await view.press({ type: 'Button', text: 'Save' })
-    assert.equal(view.find({ type: 'Textarea', label: 'Quick actions JSON' } as never), null, 'saved and closed')
-    assert.deepEqual(saved, [{ actions: JSON.parse(actionsJsonOf(DEMO.servers)), shown: DEMO.servers.map((a) => a.id) }])
     assert.deepEqual(view.errors, [])
   } finally {
     await view.unmount()

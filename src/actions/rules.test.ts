@@ -1,6 +1,6 @@
 import { assert, test } from 'orca/testing'
 import type { Project, QuickAction } from '../protocol'
-import { linkProjects, listenerPids, listenersInFolder, portOf, printedUrl, orcaVariables, processFolders, processParent, relearnedUrl, replaceActions, saveAction, storedActions } from './rules'
+import { linkProjects, listenerPids, listenersInFolder, portOf, printedUrl, orcaVariables, processFolders, processParent, relearnedUrl, replaceActions, runningActionProblem, saveAction, storedActions } from './rules'
 import { actionInputs, actionsJson, runCommand } from '../shared'
 
 test('finds the address a dev server printed, preferring its Local line', () => {
@@ -186,4 +186,13 @@ test('the JSON editor names the first wrong entry and saves nothing', () => {
   fails([entry, { name: ' ', projectId: 'p-web', steps: ['x'] }], /Action 2: A quick action needs a name/)
   fails([{ ...entry, url: 'ftp://x' }], /Action 1 \(Web\): Not a web address/)
   assert.equal(typeof actionInputs([{ ...entry, id: '' }]), 'string', 'an empty id is not a new action')
+})
+
+test('a running action permits metadata edits but must stop before removal or execution changes', () => {
+  const web = linkProjects([WEB], PROJECT_LIST)[0]
+  assert.equal(runningActionProblem(web, { ...web, name: 'Website', icon: '🌐', url: 'http://localhost:4000' }), null)
+  assert.equal(runningActionProblem(web, undefined), 'Stop Web before removing it.')
+  for (const change of [{ steps: ['bun run build'] }, { projectId: 'p-api' }, { path: '/moved/checkout' }]) {
+    assert.equal(runningActionProblem(web, { ...web, ...change }), 'Stop Web before changing its steps or project.')
+  }
 })

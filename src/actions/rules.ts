@@ -177,6 +177,17 @@ const unchanged = (a: QuickAction, input: QuickActionInput) =>
   (a.url ?? '') === (input.url ?? '') &&
   JSON.stringify(a.steps) === JSON.stringify(input.steps)
 
+/** Why a running action must stop before this replacement, or null for a safe edit. */
+export function runningActionProblem(action: QuickAction, next: QuickAction | undefined): string | null {
+  if (!next) {
+    return `Stop ${action.name} before removing it.`
+  }
+  if (next.projectId !== action.projectId || next.path !== action.path || runCommand(next.steps) !== runCommand(action.steps)) {
+    return `Stop ${action.name} before changing its steps or project.`
+  }
+  return null
+}
+
 /**
  * The list the JSON editor saved, in its order: an entry left as shown kept as stored, an edited one
  * saved as `saveAction` saves one, one without `id` added, and the actions it leaves out `removed`.

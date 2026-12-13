@@ -233,37 +233,20 @@ export function ActionsJsonButton({ actions }: { actions: ActionStatus[] }) {
   )
 }
 
-/**
- * What the JSON editor's text would do wrong, or the list to save. A running action cannot be
- * removed or get new steps or a new project, as its form cannot either.
- */
-export function jsonProblem(text: string, actions: readonly ActionStatus[]): string | QuickActionInput[] {
+/** The JSON editor's entries, or its parse and shape error. The worker checks live run state. */
+function jsonProblem(text: string): string | QuickActionInput[] {
   let value: unknown
   try {
     value = JSON.parse(text)
   } catch (error) {
     return `Not valid JSON: ${error instanceof Error ? error.message : String(error)}`
   }
-  const inputs = actionInputs(value)
-  if (typeof inputs === 'string') {
-    return inputs
-  }
-  const commandOf = (steps: readonly string[]) => runCommand(steps.map((step) => step.trim()).filter(Boolean))
-  for (const running of actions.filter((a) => a.up)) {
-    const input = inputs.find((i) => i.id === running.id)
-    if (!input) {
-      return `Stop ${running.name} before removing it.`
-    }
-    if (input.projectId !== (running.projectId ?? '') || commandOf(input.steps) !== commandOf(running.steps)) {
-      return `Stop ${running.name} before changing its steps or project.`
-    }
-  }
-  return inputs
+  return actionInputs(value)
 }
 
-async function saveJson(actions: ActionStatus[]): Promise<void> {
+async function saveJson(): Promise<void> {
   const { text, shown } = read(jsonDraft)
-  const checked = jsonProblem(text, actions)
+  const checked = jsonProblem(text)
   if (typeof checked === 'string') {
     set(formError, checked)
     return
@@ -290,7 +273,7 @@ async function saveJson(actions: ActionStatus[]): Promise<void> {
 const JSON_ROWS = { min: 6, max: 20 }
 
 /** Every quick action as JSON, to reorder, edit, add or remove them in one save. */
-export function ActionsJsonEditor({ actions }: { actions: ActionStatus[] }) {
+export function ActionsJsonEditor() {
   const { text } = read(jsonDraft)
   const problem = read(formError)
   const saving = Boolean(read(busy)['action:save'])
@@ -313,7 +296,7 @@ export function ActionsJsonEditor({ actions }: { actions: ActionStatus[] }) {
           update(jsonDraft, (current) => ({ ...current, text: value }))
           set(formError, null)
         }}
-        onSubmit={() => void saveJson(actions)}
+        onSubmit={() => void saveJson()}
       />
       {problem ? (
         <Text size="xs" tone="danger">
@@ -324,7 +307,7 @@ export function ActionsJsonEditor({ actions }: { actions: ActionStatus[] }) {
         <Button variant="ghost" size="xs" disabled={saving} onPress={closeForm}>
           Cancel
         </Button>
-        <Button variant="solid" tone="neutral" size="xs" disabled={saving} onPress={() => void saveJson(actions)}>
+        <Button variant="solid" tone="neutral" size="xs" disabled={saving} onPress={() => void saveJson()}>
           Save
         </Button>
       </Box>
