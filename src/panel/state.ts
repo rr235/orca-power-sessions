@@ -1,7 +1,7 @@
 // The panel's state: what it last read from the worker, what is open, pinned and busy, and the
 // reads that keep it current. One copy per panel, so every component reads the same atoms.
 import { atom, plugin, read, set, storage, update, type OrcaEvents, type PanelContext } from 'orca'
-import type { ActionStatus, Overview, PullRequestInfo, Selected, SessionUsage } from '../protocol'
+import type { ActionLayout, ActionStatus, Overview, PullRequestInfo, Selected, SessionUsage } from '../protocol'
 import { watchQuickActions } from './quick-action-polling'
 
 export const REFRESH_MS = 15000
@@ -58,8 +58,8 @@ export const editing = atom<string | null>(null)
 export const closeForm = () => set(editing, null)
 // What the form holds, apart from the overview, so a refresh never replaces what is being typed.
 // `steps` holds one entry per command row, at least one.
-export type Draft = { name: string; steps: string[]; projectId: string; url: string; icon: string }
-export const draft = atom<Draft>({ name: '', steps: [''], projectId: '', url: '', icon: '' })
+export type Draft = { name: string; steps: string[]; projectId: string; url: string; icon: string; layout: ActionLayout; newTab: boolean }
+export const draft = atom<Draft>({ name: '', steps: [''], projectId: '', url: '', icon: '', layout: 'side-by-side', newTab: false })
 export const formError = atom<string | null>(null)
 // `editing` while the JSON editor of every quick action is open, the text it holds, and the ids it
 // opened with: only those can be removed, so an action added elsewhere meanwhile stays.

@@ -3,6 +3,9 @@
 // and `server.stop` requests, the `servers` field of `Overview`, the storage keys `serverTerminals`
 // and `serverStarts`, and the terminal title from `terminalTitle`.
 
+/** How an action's terminal joins the tab its project's actions share: to the right of the last one, or below it. */
+export type ActionLayout = 'side-by-side' | 'stacked'
+
 /**
  * A quick action as the person edits it and the worker stores it: a dev server's `steps`, commands
  * run in order in one terminal at `path`, the main checkout of the Orca project `projectId`, each
@@ -22,12 +25,16 @@ export type QuickAction = {
   urlTyped?: boolean
   /** One character or emoji the row shows in place of the edit icon. */
   icon?: string
+  /** Stored only when `stacked`: without it, the terminal opens side by side. */
+  layout?: ActionLayout
+  /** Stored only when true: the terminal opens in a tab of its own, and `layout` waits unused. */
+  newTab?: boolean
 }
 
 /** What the panel sends to add (no `id`) or change a quick action. */
 /** `url` set (even empty) replaces the address: empty means read it from the output at the next Run.
- *  `icon` set (even empty) replaces the icon: empty removes it. */
-export type QuickActionInput = { id?: string; name: string; steps: string[]; projectId: string; url?: string; icon?: string }
+ *  `icon` set (even empty) replaces the icon: empty removes it. Without `layout` or `newTab` it stays as it is. */
+export type QuickActionInput = { id?: string; name: string; steps: string[]; projectId: string; url?: string; icon?: string; layout?: ActionLayout; newTab?: boolean }
 
 /**
  * A quick action as the panel lists it: `up` whether its listener belongs to the watched Orca terminal
@@ -42,6 +49,10 @@ export type ActionStatus = {
   url: string | null
   /** One character or emoji shown in place of the edit icon. */
   icon?: string
+  /** Absent: side by side. */
+  layout?: ActionLayout
+  /** Absent: in the tab its project's actions share. */
+  newTab?: boolean
   up: boolean
   terminal: string | null
 }
@@ -131,8 +142,8 @@ declare module 'orca' {
     'session.usage': { input: { keys: string[] }; output: Record<string, SessionUsage> }
     /** Title and state of these pull requests, by URL; ones `gh` cannot read are left out. */
     'pr.info': { input: { urls: string[] }; output: Record<string, PullRequestInfo> }
-    /** Runs the quick action's command, in its terminal when still open, else a new one; when its dev
-     *  server already answers, shows its terminal instead. */
+    /** Runs the quick action's command, in its terminal when still open, else in a new one beside the
+     *  project's other open action terminals, or in its own tab with `newTab`; when its dev server already answers, shows its terminal instead. */
     'server.start': { input: { id: string }; output: null }
     /** Stops the quick action's terminal. */
     'server.stop': { input: { id: string }; output: null }

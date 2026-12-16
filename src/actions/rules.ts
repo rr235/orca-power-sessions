@@ -3,9 +3,9 @@
 // the worker keeps them in plugin storage. Each action is watched in one Orca terminal and counts as
 // running only while the process on its port was started in it (`runState`). Unless typed, the
 // address is learned again from what the server prints at each start.
-import { terminalAlive, terminalByTitle } from '../orca/terminals'
+import { lastTerminalOf, terminalAlive, terminalByTitle } from '../orca/terminals'
 import type { Project, QuickAction, QuickActionInput } from '../protocol'
-import { actionInputs, isOneCharacter, normalUrl, runCommand } from '../shared'
+import { actionInputs, isLayout, isOneCharacter, layoutOf, normalUrl, runCommand } from '../shared'
 
 /** The terminal title a quick action's terminal gets, so it is found again after a worker restart. The
  *  prefix keeps it apart from agent terminals, which take their conversation's name. */
@@ -14,7 +14,8 @@ export const terminalTitle = (action: Pick<QuickAction, 'id' | 'name'>): string 
 /**
  * Each action's own terminal in `orca terminal list --json`: the one the panel started it in
  * (`known`, by handle) while it is open in the action's folder, else one with its title. A closed
- * or disconnected watched terminal stays null; an action never watched has no entry.
+ * or disconnected watched terminal stays null; an action never watched has no entry. Actions share
+ * a tab, so a terminal another action was started in is never found by title.
  */
 export function actionTerminals(
   actions: readonly Pick<QuickAction, 'id' | 'name' | 'path'>[],
@@ -24,10 +25,30 @@ export function actionTerminals(
   return Object.fromEntries(
     actions.flatMap((a) => {
       const handle = known[a.id]
-      const live = handle && terminalAlive(terminalsJson, handle, a.path) ? handle : terminalByTitle(terminalsJson, terminalTitle(a), a.path)
+      const live = handle && terminalAlive(terminalsJson, handle, a.path) ? handle : terminalByTitle(terminalsJson, terminalTitle(a), a.path, othersTerminals(known, a.id))
       return handle || live ? [[a.id, live]] : []
     })
   )
+}
+
+const othersTerminals = (known: Readonly<Record<string, string>>, id: string) => new Set(Object.entries(known).flatMap(([other, handle]) => (other === id ? [] : [handle])))
+
+/**
+ * The open terminal a new one for `action` joins: the last one of another action in its checkout, or
+ * null. An action with `newTab` joins none, and none joins it.
+ */
+export function neighbourTerminal(
+  action: Pick<QuickAction, 'id' | 'path' | 'newTab'>,
+  actions: readonly Pick<QuickAction, 'id' | 'name' | 'path' | 'newTab'>[],
+  terminalsJson: string,
+  known: Readonly<Record<string, string>>
+): string | null {
+  if (action.newTab) {
+    return null
+  }
+  const others = actions.filter((a) => a.id !== action.id && a.path === action.path && !a.newTab)
+  const open = Object.values(actionTerminals(others, terminalsJson, known)).filter((handle) => handle !== null)
+  return lastTerminalOf(terminalsJson, new Set(open))
 }
 
 /** The port an address points at, or null for one that is not a local http address. */
@@ -115,7 +136,8 @@ const invalid = (message: string) => Object.assign(new Error(message), { code: '
 /**
  * The list with `input` added, or replacing the action with its id. A typed `url` is the address
  * (empty: read it at the next Run); without one, new steps or a new project forget the address the
- * server printed. Empty steps are dropped. An `icon` is one character or emoji.
+ * server printed. Empty steps are dropped. An `icon` is one character or emoji. A `layout` is kept
+ * only when stacked, `newTab` only when true.
  */
 export function saveAction(actions: QuickAction[], input: QuickActionInput, projects: readonly Project[], newId: string): QuickAction[] {
   const name = input.name.trim()
@@ -135,13 +157,16 @@ export function saveAction(actions: QuickAction[], input: QuickActionInput, proj
   if (icon && !isOneCharacter(icon)) {
     throw invalid('An icon is one character or emoji.')
   }
+  if (input.layout !== undefined && !isLayout(input.layout)) {
+    throw invalid('A layout is side-by-side or stacked.')
+  }
   const existing = input.id ? actions.find((a) => a.id === input.id) : undefined
   if (input.id && !existing) {
     throw invalid(`Unknown quick action ${input.id}`)
   }
   if (!existing) {
     const added: QuickAction = { id: newId, name, steps, command: runCommand(steps), projectId: project.id, path: project.path, url: typed ?? null, urlTyped: Boolean(typed) }
-    return [...actions, icon ? { ...added, icon } : added]
+    return [...actions, { ...added, ...(icon ? { icon } : {}), ...(input.layout === 'stacked' ? { layout: input.layout } : {}), ...(input.newTab === true ? { newTab: true } : {}) }]
   }
   const moved = existing.projectId !== project.id || existing.path !== project.path
   // The form sends back the address it showed: unchanged, it is still printed or typed as before.
@@ -166,6 +191,18 @@ export function saveAction(actions: QuickAction[], input: QuickActionInput, proj
       next.icon = icon
     }
   }
+  if (input.layout !== undefined) {
+    delete next.layout
+    if (input.layout === 'stacked') {
+      next.layout = input.layout
+    }
+  }
+  if (input.newTab !== undefined) {
+    delete next.newTab
+    if (input.newTab === true) {
+      next.newTab = true
+    }
+  }
   return actions.map((a) => (a.id === existing.id ? next : a))
 }
 
@@ -175,6 +212,8 @@ const unchanged = (a: QuickAction, input: QuickActionInput) =>
   (a.icon ?? '') === (input.icon ?? '') &&
   (a.projectId ?? '') === input.projectId &&
   (a.url ?? '') === (input.url ?? '') &&
+  layoutOf(a) === layoutOf(input) &&
+  Boolean(a.newTab) === Boolean(input.newTab) &&
   JSON.stringify(a.steps) === JSON.stringify(input.steps)
 
 /** Why a running action must stop before this replacement, or null for a safe edit. */

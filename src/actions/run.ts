@@ -2,12 +2,12 @@
 import { randomUUID } from 'node:crypto'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { agentPanes } from '../orca/agents'
-import { closeTerminal, createTerminal, listTerminals, listWorkspaces, readTerminal, sendToTerminal, switchTerminal } from '../orca/commands'
+import { closeTerminal, createTerminal, listTerminals, listWorkspaces, readTerminal, sendToTerminal, splitTerminal, switchTerminal, titlePane } from '../orca/commands'
 import { outputCursor, terminalTail } from '../orca/terminals'
 import type { ActionStatus, Project, QuickAction, QuickActionInput } from '../protocol'
-import { runCommand } from '../shared'
+import { layoutOf, runCommand } from '../shared'
 import { probe } from './ports'
-import { actionTerminals, linkProjects, printedUrl, relearnedUrl, replaceActions, runningActionProblem, runState, runStates, saveAction, startStep, terminalTitle } from './rules'
+import { actionTerminals, linkProjects, neighbourTerminal, printedUrl, relearnedUrl, replaceActions, runningActionProblem, runState, runStates, saveAction, startStep, terminalTitle } from './rules'
 import type { RunObservation, RunState } from './rules'
 import { actionStore } from './store'
 import type { Handles } from './store'
@@ -95,6 +95,8 @@ export function quickActions(orca: OrcaWorkerApi) {
       projectId: a.projectId,
       url: a.url,
       ...(a.icon ? { icon: a.icon } : {}),
+      ...(a.layout ? { layout: a.layout } : {}),
+      ...(a.newTab ? { newTab: true } : {}),
       ...states[index]
     }))
   }
@@ -127,6 +129,38 @@ export function quickActions(orca: OrcaWorkerApi) {
     }
   }
 
+  // Terminals open one at a time, so two actions started together share a tab.
+  let opening: Promise<unknown> = Promise.resolve()
+  function openTerminal(a: QuickAction): Promise<void> {
+    const next = opening.then(() => openBeside(a))
+    opening = next.catch(() => undefined)
+    return next
+  }
+
+  /** Opens the action's terminal in the tab of its project's other open action terminals, else (or with `newTab`) in a new tab. */
+  async function openBeside(a: QuickAction): Promise<void> {
+    const [list, terminalsJson, known] = await Promise.all([store.actions(), listTerminals(), store.handles()])
+    const beside = neighbourTerminal(a, list, terminalsJson, known)
+    // A failed split never falls back to a new tab: one that timed out can still open and run the command.
+    const { handle, output } = beside
+      ? await splitTerminal(beside, layoutOf(a), runCommand(a.steps))
+      : await createTerminal(a.path, terminalTitle(a), runCommand(a.steps))
+    if (!handle) {
+      orca.log(`no terminal handle in: ${output.slice(0, 300)}`)
+      return
+    }
+    await store.setHandle(a.id, handle)
+    try {
+      await titlePane(handle, terminalTitle(a))
+      if (beside) {
+        await switchTerminal(handle)
+      }
+    } catch (error) {
+      // The action runs either way.
+      orca.log(`could not title or show ${handle}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
   async function startAction(a: QuickAction): Promise<null> {
     const { own, commandRunning: running, ...state } = await stateNow(a)
     const step = startStep(state, own, running)
@@ -145,12 +179,7 @@ export function quickActions(orca: OrcaWorkerApi) {
     }
     // A new terminal's whole output is this start's.
     await store.markStart(a.id, null)
-    const { handle, output } = await createTerminal(a.path, terminalTitle(a), runCommand(a.steps))
-    if (handle) {
-      await store.setHandle(a.id, handle)
-    } else {
-      orca.log(`no terminal handle in: ${output.slice(0, 300)}`)
-    }
+    await openTerminal(a)
     return null
   }
 

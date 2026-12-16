@@ -1,8 +1,8 @@
 // Quick actions in the panel: a card per action with Run, Stop, Show and Open, and the form that
 // adds or edits one, with a row per step.
-import { Box, Button, Code, IconButton, Input, plugin, read, Select, set, shell, Text, Textarea, update } from 'orca'
-import type { ActionStatus, Project, QuickActionInput } from '../protocol'
-import { actionInputs, actionsJson, isOneCharacter, normalUrl, runCommand } from '../shared'
+import { Box, Button, Checkbox, Code, IconButton, Input, plugin, RadioGroup, read, Select, set, shell, Text, Textarea, update } from 'orca'
+import type { ActionLayout, ActionStatus, Project, QuickActionInput } from '../protocol'
+import { actionInputs, actionsJson, isOneCharacter, layoutOf, normalUrl, runCommand } from '../shared'
 import { startingActions } from './quick-action-polling'
 import { DOT_PX } from './sessions'
 import { ACTIONS_JSON, act, actionError, busy, closeForm, draft, editing, formError, jsonDraft, load, NEW_ACTION, startAction } from './state'
@@ -15,7 +15,7 @@ const stopAction = (action: ActionStatus) =>
 
 /** Opens the form for an action, or for a new one. */
 export function editAction(action: ActionStatus | null): void {
-  set(draft, { name: action?.name ?? '', steps: action?.steps ?? [''], projectId: action?.projectId ?? '', url: action?.url ?? '', icon: action?.icon ?? '' })
+  set(draft, { name: action?.name ?? '', steps: action?.steps ?? [''], projectId: action?.projectId ?? '', url: action?.url ?? '', icon: action?.icon ?? '', layout: layoutOf(action ?? {}), newTab: Boolean(action?.newTab) })
   set(formError, null)
   set(editing, action?.id ?? NEW_ACTION)
 }
@@ -46,7 +46,7 @@ async function saveDraft(id: string | null): Promise<void> {
     return
   }
   const steps = d.steps.map((step) => step.trim()).filter(Boolean)
-  const input: QuickActionInput = { name: d.name, steps, projectId: d.projectId, url: d.url, icon: d.icon, ...(id ? { id } : {}) }
+  const input: QuickActionInput = { name: d.name, steps, projectId: d.projectId, url: d.url, icon: d.icon, layout: d.layout, newTab: d.newTab, ...(id ? { id } : {}) }
   await act('action:save', () => plugin.request('action.save', input), `Could not save ${d.name.trim()}.`)
   if (!read(actionError)) {
     closeForm()
@@ -156,6 +156,11 @@ export function ActionCard({ action }: { action: ActionStatus }) {
 
 // Button slots stay the same width whether occupied or empty.
 const SLOT_PX = 24
+// How an action's terminal splits the tab its project's actions share: horizontal puts it to the right, vertical below.
+const LAYOUTS: { value: ActionLayout; label: string }[] = [
+  { value: 'side-by-side', label: 'Horizontal split pane' },
+  { value: 'stacked', label: 'Vertical split pane' }
+]
 // The icon field, in pixels: room for one emoji and the input's padding.
 const ICON_FIELD_PX = 40
 
@@ -391,6 +396,11 @@ export function ActionForm({ id, actions, projects }: { id: string | null; actio
               URL (optional): if the URL differs from the one the server prints.
             </Text>
           </Box>
+        </Box>
+        <Box gap="sm">
+          {/* A tab of its own has nothing to split, so the checkbox disables the choice but keeps it. */}
+          <RadioGroup label="Split" labelHidden value={d.layout} options={LAYOUTS} disabled={d.newTab} onChange={(layout) => edit({ layout: layout as ActionLayout })} />
+          <Checkbox label="Open a new tab" checked={d.newTab} onChange={(newTab) => edit({ newTab })} />
         </Box>
       </Box>
       {problem ? (
