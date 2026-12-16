@@ -131,15 +131,20 @@ export function quickActions(orca: OrcaWorkerApi) {
 
   // Terminals open one at a time, so two actions started together share a tab.
   let opening: Promise<unknown> = Promise.resolve()
-  function openTerminal(a: QuickAction): Promise<void> {
-    const next = opening.then(() => openBeside(a))
+  function openTerminal(id: string): Promise<void> {
+    const next = opening.then(() => openBeside(id))
     opening = next.catch(() => undefined)
     return next
   }
 
   /** Opens the action's terminal in the tab of its project's other open action terminals, else (or with `newTab`) in a new tab. */
-  async function openBeside(a: QuickAction): Promise<void> {
+  async function openBeside(id: string): Promise<void> {
     const [list, terminalsJson, known] = await Promise.all([store.actions(), listTerminals(), store.handles()])
+    // Settings can be saved while this start waits for another terminal to open.
+    const a = list.find((action) => action.id === id)
+    if (!a) {
+      throw Object.assign(new Error(`Unknown quick action ${id}`), { code: 'invalid_params' })
+    }
     const beside = neighbourTerminal(a, list, terminalsJson, known)
     // A failed split never falls back to a new tab: one that timed out can still open and run the command.
     const { handle, output } = beside
@@ -179,7 +184,7 @@ export function quickActions(orca: OrcaWorkerApi) {
     }
     // A new terminal's whole output is this start's.
     await store.markStart(a.id, null)
-    await openTerminal(a)
+    await openTerminal(a.id)
     return null
   }
 
