@@ -111,6 +111,42 @@ test('saves one character or emoji as an action icon, keeps it unless sent, and 
   assert.deepEqual(storedActions(withIcon), withIcon, 'read back as saved')
 })
 
+test('saves a stacked layout, keeps it unless sent, and stores nothing for side by side', () => {
+  const linked = linkProjects([WEB], PROJECT_LIST)
+  const input = { id: 'web', name: 'Web', steps: ['bun run dev'], projectId: 'p-web' }
+  const stacked = saveAction(linked, { ...input, layout: 'stacked' }, PROJECT_LIST, 'x')
+  assert.equal(stacked[0].layout, 'stacked')
+  assert.equal(stacked[0].url, 'http://localhost:3000', 'the address stays')
+  assert.equal(saveAction(stacked, input, PROJECT_LIST, 'x')[0].layout, 'stacked', 'kept when not sent')
+  assert.ok(!('layout' in saveAction(stacked, { ...input, layout: 'side-by-side' }, PROJECT_LIST, 'x')[0]))
+  assert.equal(saveAction([], { name: 'Docs', steps: ['x'], projectId: 'p-web', layout: 'stacked' }, PROJECT_LIST, 'd')[0].layout, 'stacked')
+  assert.throws(() => saveAction(linked, { ...input, layout: 'diagonal' as never }, PROJECT_LIST, 'x'), /side-by-side or stacked/)
+  // In the JSON editor, a change to the layout alone is saved.
+  const shown = JSON.parse(actionsJson(stacked))
+  assert.equal(shown[0].layout, 'stacked')
+  assert.ok(!('layout' in replaceActions(stacked, [{ ...shown[0], layout: 'side-by-side' }], PROJECT_LIST, () => 'x').list[0]))
+  assert.equal(JSON.parse(actionsJson(linked))[0].layout, 'side-by-side')
+  assert.equal(replaceActions(linked, [{ ...shown[0] }], PROJECT_LIST, () => 'x').list[0].layout, 'stacked')
+  assert.throws(() => replaceActions(linked, [{ ...shown[0], layout: 'vertical' }], PROJECT_LIST, () => 'x'), /Action 1: layout is "side-by-side" or "stacked"/)
+})
+
+test('saves a new tab beside the layout it leaves unused, and stores nothing when off', () => {
+  const linked = linkProjects([WEB], PROJECT_LIST)
+  const input = { id: 'web', name: 'Web', steps: ['bun run dev'], projectId: 'p-web' }
+  const own = saveAction(linked, { ...input, layout: 'stacked', newTab: true }, PROJECT_LIST, 'x')
+  assert.deepEqual([own[0].layout, own[0].newTab], ['stacked', true])
+  assert.equal(saveAction(own, input, PROJECT_LIST, 'x')[0].newTab, true, 'kept when not sent')
+  const off = saveAction(own, { ...input, newTab: false }, PROJECT_LIST, 'x')[0]
+  assert.ok(!('newTab' in off))
+  assert.equal(off.layout, 'stacked', 'the split chosen before comes back')
+  assert.equal(saveAction([], { name: 'Docs', steps: ['x'], projectId: 'p-web', newTab: true }, PROJECT_LIST, 'd')[0].newTab, true)
+  // In the JSON editor, a change to newTab alone is saved.
+  const shown = JSON.parse(actionsJson(linked))[0]
+  assert.equal(shown.newTab, false)
+  assert.equal(replaceActions(linked, [{ ...shown, newTab: true }], PROJECT_LIST, () => 'x').list[0].newTab, true)
+  assert.throws(() => replaceActions(linked, [{ ...shown, newTab: 'yes' }], PROJECT_LIST, () => 'x'), /Action 1: newTab is true or false/)
+})
+
 test('reads a server process and the terminal it was started in', () => {
   assert.deepEqual(listenerPids('12320\n12320\n\n1\n'), [12320], 'once each, never launchd')
   assert.deepEqual(listenerPids(''), [])
@@ -147,7 +183,7 @@ test('the JSON editor reorders, edits, adds and removes actions in one save', ()
   const api: QuickAction = { id: 'api', name: 'API', steps: ['bun run api'], command: 'bun run api', projectId: 'p-api', path: '/c/api', url: 'http://localhost:4000', urlTyped: true }
   const docs: QuickAction = { id: 'docs', name: 'Docs', steps: ['bun run docs'], command: 'bun run docs', projectId: 'p-web', path: '/c/web', url: null }
   const shown = JSON.parse(actionsJson([web, api, docs]))
-  assert.deepEqual(Object.keys(shown[0]), ['id', 'name', 'icon', 'projectId', 'steps', 'url'])
+  assert.deepEqual(Object.keys(shown[0]), ['id', 'name', 'icon', 'projectId', 'steps', 'url', 'layout', 'newTab'])
   assert.deepEqual([shown[2].icon, shown[2].url], ['', ''], 'no icon or URL shows empty')
 
   // API first, Web renamed without its icon, Docs left out, and a new action without an id.

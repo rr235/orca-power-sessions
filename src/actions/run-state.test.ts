@@ -1,6 +1,6 @@
 // The ownership policy uses observed values directly, without recreating the process probe.
 import { assert, test } from 'orca/testing'
-import { actionTerminals, commandRunning, foregroundCommands, runState, runStates, startStep, terminalTitle } from './rules'
+import { actionTerminals, commandRunning, foregroundCommands, neighbourTerminal, runState, runStates, startStep, terminalTitle } from './rules'
 import type { RunObservation } from './rules'
 
 const KB = { id: 'kb', name: 'Knowledge Base', path: '/c/kb', url: 'http://localhost:3410' }
@@ -20,6 +20,36 @@ test('finds the watched terminal by handle or title and remembers when it closed
   assert.equal(terminalTitle(KB), '⚡ Knowledge Base server (kb)', 'running terminals are found by this title')
   assert.deepEqual(actionTerminals([{ ...KB, id: 'kb2' }], terminalList(reissued), {}), {}, 'duplicate names never share a terminal')
   assert.deepEqual(actionTerminals([KB], terminalList(), {}), {}, 'never watched is distinct from closed')
+})
+
+test('a terminal in a shared tab is never found by the tab title of another action', () => {
+  const docs = { id: 'docs', name: 'Docs', path: '/c/kb' }
+  // KB's terminal closed, and the tab it opened still carries its title, which Docs' pane can report.
+  const pane = { handle: 'term_docs', title: terminalTitle(KB), worktreePath: '/c/kb', connected: true }
+  const known = { kb: 'term_kb', docs: 'term_docs' }
+  assert.deepEqual(actionTerminals([KB, docs], terminalList(pane), known), { kb: null, docs: 'term_docs' })
+  const titled = { ...pane, paneTitle: terminalTitle(docs) }
+  assert.deepEqual(actionTerminals([KB, docs], terminalList(titled), {}), { docs: 'term_docs' }, 'the pane title wins')
+})
+
+test('a new terminal joins the last open one of another action in its checkout', () => {
+  const docs = { id: 'docs', name: 'Docs', path: '/c/kb' }
+  const site = { id: 'site', name: 'Site', path: '/c/site' }
+  const build = { id: 'build', name: 'Build', path: '/c/kb' }
+  const actions = [build, KB, docs, site]
+  const known = { kb: 'term_kb', docs: 'term_docs', site: 'term_site', build: 'term_gone' }
+  const list = terminalList(
+    KB_TERMINAL,
+    { ...KB_TERMINAL, handle: 'term_docs' },
+    { ...KB_TERMINAL, handle: 'term_agent' },
+    { ...KB_TERMINAL, handle: 'term_site', worktreePath: '/c/site' }
+  )
+  assert.equal(neighbourTerminal(build, actions, list, known), 'term_docs')
+  assert.equal(neighbourTerminal(docs, actions, list, known), 'term_kb', 'never its own terminal')
+  assert.equal(neighbourTerminal(site, actions, list, known), null, 'another project has its own tab')
+  assert.equal(neighbourTerminal(build, actions, terminalList({ ...KB_TERMINAL, handle: 'term_agent' }), known), null, 'an unrelated terminal is left alone')
+  assert.equal(neighbourTerminal({ ...build, newTab: true }, actions, list, known), null, 'a new tab joins nothing')
+  assert.equal(neighbourTerminal(build, [build, KB, { ...docs, newTab: true }], list, known), 'term_kb', 'nothing joins the tab of an action that has its own')
 })
 
 for (const [name, observed, up] of [

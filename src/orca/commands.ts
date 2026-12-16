@@ -1,6 +1,7 @@
 // The `orca` CLI commands the worker runs, one function each. Lists answer the CLI's JSON as it is,
 // for the lookups in terminals.ts, agents.ts and src/sessions/list.ts to read.
 import { run } from '../cli'
+import type { ActionLayout } from '../protocol'
 import { defaultAgent } from './agents'
 import { handleOf } from './terminals'
 
@@ -38,6 +39,21 @@ export const closeTerminal = async (terminal: string): Promise<void> => {
 export async function createTerminal(path: string, title: string, command: string): Promise<{ handle: string | null; output: string }> {
   const output = await run('orca', ['terminal', 'create', '--worktree', `path:${path}`, '--title', title, '--command', command, '--focus', '--json'], OPEN_TIMEOUT_MS)
   return { handle: handleOf(output), output }
+}
+
+/**
+ * Opens a terminal running `command` in the tab of `beside`, in the same checkout, and shows it.
+ * Orca names a split by its divider: `vertical` puts the panes side by side.
+ */
+export async function splitTerminal(beside: string, layout: ActionLayout, command: string): Promise<{ handle: string | null; output: string }> {
+  const direction = layout === 'stacked' ? 'horizontal' : 'vertical'
+  const output = await run('orca', ['terminal', 'split', '--terminal', beside, '--direction', direction, '--command', command, '--json'], OPEN_TIMEOUT_MS)
+  return { handle: handleOf(output), output }
+}
+
+/** Titles one pane, so the terminals of a shared tab are told apart. */
+export const titlePane = async (terminal: string, title: string): Promise<void> => {
+  await run('orca', ['terminal', 'set-pane-title', '--terminal', terminal, '--title', title, '--json'])
 }
 
 /** Shows the Git worktree at `path` in Orca's window. The CLI refuses a folder workspace. */

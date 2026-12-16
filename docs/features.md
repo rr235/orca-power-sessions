@@ -61,8 +61,9 @@ Save the commands you run often in a project, such as a dev server or a build, a
 - **Running at a glance**: a green dot marks each running action, and one beside the section title shows that something is running. An action runs only while the process on its port was started in its terminal: closing the terminal or stopping the server clears the dot, and another service on the same port never counts. A server started outside Orca, or by an agent, does not show as running.
 - **URL learned at each Run**: when the server prints its URL on a different port, the action switches to it, unless you typed one.
 - **Terminal and URL**: show the action’s tracked terminal, or open its URL in your browser once known.
+- **One tab per project**: an action started while others of its project are open joins their tab. **Horizontal split pane**, the default, puts it to the right of the last one, and **Vertical split pane** below it. **Open a new tab** gives it a tab of its own. A change applies the next time its terminal opens. Stop closes only that action's part of the tab.
 - **Icon**: give an action one character or emoji, and its row shows that in place of the edit icon. Press the icon to edit the action.
-- **Edit**: change a stopped action's project, name, icon, steps or URL, or delete it. Remove a step with its ×.
+- **Edit**: change a stopped action's project, name, icon, steps, URL or split, or delete it. Remove a step with its ×.
 - **Edit as JSON**: the settings button at the right of **Add action** opens every action as JSON. Move an entry to reorder, edit its fields, leave it out to remove it, or add one without an `id`, then press **Save** (or ⌘ Enter). A wrong entry is named and nothing is saved. A running action can move or be renamed, but not removed or given new steps or a new project.
 
 ![Quick actions with two running actions and four stopped ones](../assets/screenshots/quick-actions-dark.png)

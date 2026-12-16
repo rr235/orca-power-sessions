@@ -822,6 +822,12 @@ test('edits, adds and deletes quick actions', async () => {
     assert.equal(view.find({ type: 'IconButton', label: 'Add action' })?.props.tooltip, 'Close new action')
     allInView()
     assert.equal(nameInput()?.props.value, '', 'an empty form')
+    const split = () => view.find({ type: 'RadioGroup', label: 'Split' } as never)
+    const newTab = { type: 'Checkbox', label: 'Open a new tab' } as never
+    assert.equal(split()?.props.value, 'side-by-side', 'a horizontal split by default')
+    assert.deepEqual((split()?.props.options as { label: string }[]).map((o) => o.label), ['Horizontal split pane', 'Vertical split pane'])
+    assert.equal(view.find(newTab)?.props.checked, false)
+    assert.ok(!split()?.props.disabled)
     const addText = view.find({ type: 'Text', text: 'Add action' })
     assert.ok(addText && (nameInput()?.path ?? '') < addText.path, 'the form opens above Add action')
     // The new form starts with its title, in plain sm text.
@@ -890,7 +896,7 @@ test('edits, adds and deletes quick actions', async () => {
     assert.equal(saved.length, 0)
     await view.type({ type: 'Input', label: 'URL' } as never, 'localhost:4000', { replace: true })
     await view.press({ type: 'Button', text: 'Add +' })
-    assert.deepEqual(saved, [{ name: 'Docs', steps: ['bun run docs', 'bun run build'], projectId: 'github:rr235/blog', url: 'localhost:4000', icon: '' }])
+    assert.deepEqual(saved, [{ name: 'Docs', steps: ['bun run docs', 'bun run build'], projectId: 'github:rr235/blog', url: 'localhost:4000', icon: '', layout: 'side-by-side', newTab: false }])
     assert.equal(nameInput(), null, 'saving closes the form')
     saved.length = 0
 
@@ -932,11 +938,18 @@ test('edits, adds and deletes quick actions', async () => {
     assert.ok(del && save && del.path < save.path, 'Delete before Save')
     const editCancel = view.find({ type: 'Button', text: 'Cancel' })
     assert.ok(editCancel && del && save && del.path < editCancel.path && editCancel.path < save.path, 'Cancel between Delete and Save')
+    await view.select({ type: 'RadioGroup', label: 'Split' } as never, 'stacked')
+    await view.toggle(newTab)
+    assert.equal(split()?.props.disabled, true, 'a new tab has nothing to split')
+    assert.equal(split()?.props.value, 'stacked', 'the choice stays')
+    await view.toggle(newTab)
+    assert.ok(!split()?.props.disabled)
+    await view.toggle(newTab)
     await view.type({ type: 'Input', label: 'Name' } as never, 'Primer docs', { replace: true })
     await view.select({ type: 'Select', label: 'Project' } as never, 'github:rr235/blog')
     await view.press({ type: 'Button', text: 'Save' })
     // The form starts with the address the action has.
-    assert.deepEqual(saved, [{ name: 'Primer docs', steps: ['bun run dev:primer'], projectId: 'github:rr235/blog', url: 'http://localhost:3200', icon: '', id: 'primer' }])
+    assert.deepEqual(saved, [{ name: 'Primer docs', steps: ['bun run dev:primer'], projectId: 'github:rr235/blog', url: 'http://localhost:3200', icon: '', layout: 'stacked', newTab: true, id: 'primer' }])
     assert.equal(nameInput(), null, 'saving closes the form')
 
     await view.press(view.find({ label: 'Edit Blog' }) as never)

@@ -28,6 +28,7 @@ one quick action.
 
 - **Several commands, one press.** Save the commands you run often in a project, such as `git pull`, `bun install` and `bun run build`, as one action. They run in order in one terminal.
 - **Run, stop and open.** Start and stop an action, show its terminal and open its URL. A green dot marks a running action.
+- **One tab per project.** Actions of a project open in the same tab, in a horizontal or vertical split, or each in its own tab.
 - **An icon each.** Give an action an emoji, so you find it faster.
 
 | Quick actions | Add an action |
@@ -66,7 +67,9 @@ Click **Favourites**, **Sessions** or **Quick actions** to collapse or expand th
    `bun install` first, press **Add step +**.
 3. Optionally, add a URL if it differs from the one the server prints, and an icon, such as 🚀, to
    show instead of the edit icon.
-4. Press **Add +**, then the action’s **Run** button.
+4. Optionally, choose how it joins the tab of the project's other actions: **Horizontal split pane**
+   (to the right) or **Vertical split pane** (below). Or check **Open a new tab**.
+5. Press **Add +**, then the action’s **Run** button.
 
 The steps run in order in the project’s main checkout, in one terminal. A green dot marks a running
 action. Its controls show that terminal, stop it and open its URL. Edit or delete an action while
