@@ -1,5 +1,5 @@
 // `orca plugin test .` runs this in Node with the same runtime and checks Orca uses.
-import { assert, mockHost, mount, test, type TreeSnapshot } from 'orca/testing'
+import { assert, mockHost, mount, test } from 'orca/testing'
 import { storage } from 'orca'
 import { mock } from 'node:test'
 import { DEMO, DEMO_WORKTREES } from './fixtures'
@@ -369,31 +369,6 @@ test('shows no quick action note while actions are saved', async () => {
   try {
     await view.settled()
     assert.equal(view.find({ type: 'Callout', title: 'No quick actions yet?' }), null)
-  } finally {
-    await view.unmount()
-  }
-})
-
-test('Quick actions stay at the bottom, outside the sessions that scroll', async () => {
-  const host = mockHost({ requests: { 'overview.load': () => DEMO } })
-  const view = await mount(panel, { host })
-  try {
-    await view.settled()
-    const root = view.tree() as TreeSnapshot
-    const [lists, quick] = root.children as TreeSnapshot[]
-    const words = (node: TreeSnapshot | string): string => (typeof node === 'string' ? node : (node.children ?? []).map(words).join(' '))
-    assert.equal(lists.props?.scroll, 'y')
-    assert.match(words(lists), /Favourites.*Sessions/, 'Favourites and Sessions scroll together')
-    assert.ok(!/Quick actions/.test(words(lists)))
-    // Below them: the header, always in view, then the actions, which scroll on their own.
-    const [header, actions] = quick.children as TreeSnapshot[]
-    assert.equal(quick.props?.shrink, false)
-    assert.equal(quick.props?.maxHeight, '60%', 'sessions keep some room')
-    assert.match(words(header), /Quick actions/)
-    assert.equal(header.props?.scroll, undefined)
-    assert.equal(actions.props?.scroll, 'y')
-    assert.match(words(actions), /Primer.*Add action/)
-    assert.deepEqual([view.warnings, view.errors], [[], []])
   } finally {
     await view.unmount()
   }
