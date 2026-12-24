@@ -1,6 +1,6 @@
-// Draws the panel's Lucide icons as PNGs in assets/icons/, one per colour scheme: panel images
+// Draws the panel's icons, from Lucide or drawn here, as PNGs in assets/icons/, one per colour scheme: panel images
 // must be plugin PNGs, and a PNG keeps the colour it was drawn in. Run `bun scripts/icons.ts` after
-// changing ICONS or COLORS. Needs Google Chrome, which draws the SVGs. Lucide is installed in a
+// changing ICONS, DRAWINGS or a colour. Needs Google Chrome, which draws the SVGs. Lucide is installed in a
 // temporary folder for the run: a plugin folder holds at most 2000 files and no node_modules.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,8 +14,22 @@ const ICONS: Record<string, { icon: string; filled?: boolean }> = {
   'star-filled': { icon: 'star', filled: true }
 }
 
+const row = (y: number) => `<circle cx="4" cy="${y}" r="2" fill="currentColor" stroke="none"/><path d="M10 ${y}h11"/>`
+
+/** Asset name -> our own drawing, on Lucide's 24px grid and with its stroke. Each also gets a `-selected` version. */
+const DRAWINGS: Record<string, string> = {
+  // Every row of the list.
+  'projects-all': row(6) + row(12) + row(18),
+  // One row stands out between two faded ones.
+  'projects-active':
+    '<circle cx="4" cy="12" r="3.25" fill="currentColor" stroke="none"/><path d="M11 12h10"/><g opacity=".4"><path d="M11 5h10M11 19h10"/></g>'
+}
+
 /** The icons' colour per Orca colour scheme, close to Orca's muted text. */
 const COLORS = { light: '#6b6b76', dark: '#9a9aa2' }
+
+/** A selected icon's colour, close to Orca's normal text: some themes barely tint a selected row. */
+const SELECTED_COLORS = { light: '#18181b', dark: '#f4f4f5' }
 
 // Drawn at 64px so they stay sharp at the panel's 12px.
 const SIZE = 64
@@ -31,15 +45,26 @@ try {
   writeFileSync(join(work, 'package.json'), '{"private":true}')
   execFileSync('bun', ['add', LUCIDE], { cwd: work, stdio: 'ignore' })
   // Keep the previous icons until every replacement has rendered successfully.
-  for (const [asset, { icon, filled }] of Object.entries(ICONS)) {
-    const svg = readFileSync(join(lucide, 'icons', `${icon}.svg`), 'utf8')
-      .replace(/<!--[\s\S]*?-->/, '')
-      .replace(/width="24"/, `width="${SIZE}"`)
-      .replace(/height="24"/, `height="${SIZE}"`)
-    for (const [scheme, color] of Object.entries(COLORS)) {
+  const glyphs = [
+    ...Object.entries(ICONS).map(([asset, { icon, filled }]) => {
+      const svg = readFileSync(join(lucide, 'icons', `${icon}.svg`), 'utf8')
+        .replace(/<!--[\s\S]*?-->/, '')
+        .replace(/width="24"/, `width="${SIZE}"`)
+        .replace(/height="24"/, `height="${SIZE}"`)
+      return { asset, colors: COLORS, svg: filled ? svg.replace('fill="none"', 'fill="currentColor"') : svg }
+    }),
+    ...Object.entries(DRAWINGS).flatMap(([asset, body]) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+      return [
+        { asset, colors: COLORS, svg },
+        { asset: `${asset}-selected`, colors: SELECTED_COLORS, svg }
+      ]
+    })
+  ]
+  for (const { asset, colors, svg } of glyphs) {
+    for (const [scheme, color] of Object.entries(colors)) {
       const page = join(work, `${asset}-${scheme}.html`)
-      const glyph = svg.replace('stroke="currentColor"', `stroke="${color}"`).replace('fill="none"', `fill="${filled ? color : 'none'}"`)
-      writeFileSync(page, `<!doctype html><body style="margin:0;background:transparent">${glyph}</body>`)
+      writeFileSync(page, `<!doctype html><body style="margin:0;background:transparent;color:${color}">${svg}</body>`)
       execFileSync(
         CHROME,
         [
@@ -54,10 +79,10 @@ try {
         { stdio: 'ignore' }
       )
     }
-    console.log(`${asset}  (${icon})`)
+    console.log(asset)
   }
   // Read every expected file before changing any output; Chrome can exit without writing an image.
-  const rendered = Object.keys(ICONS).flatMap((asset) =>
+  const rendered = glyphs.flatMap(({ asset }) =>
     Object.keys(COLORS).map((scheme) => {
       const name = `${asset}-${scheme}.png`
       return { name, png: readFileSync(join(work, name)) }
@@ -66,7 +91,7 @@ try {
   for (const { name, png } of rendered) {
     writeFileSync(join(out, name), png)
   }
-  // Remove icons taken out of ICONS only after all replacements are ready.
+  // Remove icons taken out of ICONS or DRAWINGS only after all replacements are ready.
   for (const file of readdirSync(out).filter((name) => name.endsWith('.png') && !rendered.some((image) => image.name === name))) {
     rmSync(join(out, file))
   }

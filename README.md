@@ -15,7 +15,7 @@ action.
 - **One short list.** Every open Claude and Codex session, grouped by project and workspace. A green dot marks an agent that is working.
 - **Jump to a session.** Click a session to show its terminal tab, or a chat’s workspace. Click a project to open its main checkout.
 - **Favourites.** Press the star beside a session to keep it above the list too.
-- **Hide empty projects.** Choose **Active** to list only the projects that have a session.
+- **Hide empty projects.** Choose **Active projects** to list only the projects that have a session.
 
 <img src="assets/screenshots/favourites-dark.png" alt="Two sessions with a filled star under Favourites, above the Sessions list" width="413">
 
@@ -49,7 +49,7 @@ Review the access request, then approve it.
 2. Click a session to show its terminal, or the workspace of a chat.
 3. Click a project to open its main checkout. If the project is awake and has no open tabs, your default agent starts there.
 4. Press the star beside a session to add it to **Favourites**. Press it again to remove the session.
-5. Choose **Active** in the dropdown beside **Sessions** to show only projects with sessions, or **All** to show every project.
+5. Beside **Sessions**, press **Active projects** (the icon with one bright row) to show only projects with sessions, or **All projects** (the list icon) to show every project.
 
 The panel reloads on its own.
 

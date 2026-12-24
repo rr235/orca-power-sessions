@@ -2,10 +2,11 @@
 // it, and quick actions pinned to the bottom. No build step: Orca strips the types and compiles the
 // JSX when it loads. Its state is in panel/state.ts, the session and quick action components beside
 // it in panel/.
-import { Box, Callout, List, ListItem, on, read, Select, Skeleton, Stack, Text, type PanelContext } from 'orca'
+import { Box, Callout, List, ListItem, on, read, Skeleton, Stack, Text, type PanelContext } from 'orca'
 import { ActionCard, ActionForm, ActionsJsonButton, ActionsJsonEditor, editAction, LabelledButton } from './panel/actions'
+import { ProjectFilter } from './panel/project-filter'
 import { ICON_INSET_PX, NoActionsNote, NoProjectsNote, SectionDescription } from './panel/section-notes'
-import { groups, ProjectGroup, SessionRow } from './panel/sessions'
+import { groups, Indented, ProjectGroup, SessionRow } from './panel/sessions'
 import {
   ACTIONS_JSON,
   actionError,
@@ -23,7 +24,6 @@ import {
   REFRESH_MS,
   sections,
   SELECTED_MS,
-  showProjects,
   toggleActions,
   toggleFavourites,
   toggleSessions,
@@ -31,11 +31,12 @@ import {
   workspaceChanged
 } from './panel/state'
 
-// The All / Active dropdown's width, in pixels: room for its longer option and the arrow.
-const FILTER_PX = 96
-
 // How much of the panel Quick actions can take, so sessions keep some room while a form is open.
 const ACTIONS_MAX_HEIGHT = '60%'
+
+// Scrolls a section up and down. Orca keeps an empty scrollbar strip beside a `scroll="y"` Box even
+// while its content fits; `x` has no strip, and CSS lets a box that scrolls one way scroll the other too.
+const SCROLL = 'x'
 
 export function setup(ctx: PanelContext): () => void {
   const polling = watchActions(ctx)
@@ -73,7 +74,7 @@ export default function Panel() {
   const form = read(editing)
   const sessionsOpen = open.sessions !== false
   const favouritesOpen = open.favourites !== false
-  // Without projects, Sessions shows the note on adding one, and Favourites and the All / Active dropdown hide.
+  // Without projects, Sessions shows the note on adding one, and Favourites and the project filter hide.
   const hasProjects = Boolean(data?.projects.length)
   const pins = read(pinned)
   const pinnedSessions = data ? pins.flatMap((key) => data.sessions.filter((s) => s.key === key)) : []
@@ -89,7 +90,7 @@ export default function Panel() {
       ) : (
         <>
           {/* Favourites and Sessions scroll together, each at its own height, in the space Quick actions leave. */}
-          <Box grow minHeight={0} scroll="y" gap="lg">
+          <Box grow minHeight={0} scroll={SCROLL} gap="lg">
             {/* Favourites come first and show whenever Orca has a project, with a header like Sessions':
                 the arrow and the title open and close the section. Pinned sessions follow, one row each,
                 in the order they were pinned. */}
@@ -107,18 +108,18 @@ export default function Panel() {
                   {favouritesOpen && !pinnedSessions.length ? <SectionDescription text="Press the star beside a session to add it here." /> : null}
                 </Box>
                 {favouritesOpen && pinnedSessions.length ? (
-                  // Inset like a project's sessions, so titles and stars line up with theirs.
-                  <Box shrink={false} gap="none" paddingX="md">
+                  // Inset like a project's sessions, so titles line up with theirs.
+                  <Indented>
                     {pinnedSessions.map((session) => (
                       <SessionRow key={session.key} session={session} />
                     ))}
-                  </Box>
+                  </Indented>
                 ) : null}
               </Box>
             ) : null}
             <Box shrink={false} gap="none">
               {/* One pressable header like Quick actions': the arrow and the title open and close the
-                  section together. Its dropdown shows all projects, or only the active ones, which
+                  section together. The filter beside it shows all projects, or only the active ones, which
                   have a session; with no projects it has nothing to act on. The panel reloads on its own. */}
               <Box gap="none" shrink={false}>
                 <Box direction="row" align="center" justify="between" gap="sm">
@@ -131,20 +132,7 @@ export default function Panel() {
                       </ListItem>
                     </List>
                   </Box>
-                  {hasProjects ? (
-                    <Box width={FILTER_PX} minWidth={FILTER_PX} shrink={false}>
-                      <Select
-                        label="Projects to show"
-                        labelHidden
-                        value={activeOnly ? 'active' : 'all'}
-                        options={[
-                          { value: 'all', label: 'All' },
-                          { value: 'active', label: 'Active' }
-                        ]}
-                        onChange={(value) => showProjects(value === 'active' ? 'active' : 'all')}
-                      />
-                    </Box>
-                  ) : null}
+                  {hasProjects ? <ProjectFilter /> : null}
                 </Box>
               </Box>
               {sessionsOpen ? (
@@ -152,7 +140,7 @@ export default function Panel() {
                   <Stack gap="md">
                     {data.projects.length ? null : <NoProjectsNote />}
                     {hasProjects && activeOnly && !shownGroups.length ? (
-                      <SectionDescription text="No project has a session. Choose All to show every project." />
+                      <SectionDescription text="No project has a session. Choose All projects to show every project." />
                     ) : null}
                     {shownGroups.map((group) => (
                       <ProjectGroup key={group.key} group={group} />
@@ -186,7 +174,7 @@ export default function Panel() {
               </List>
             </Box>
             {open.actions ? (
-              <Box minHeight={0} scroll="y">
+              <Box minHeight={0} scroll={SCROLL}>
                 <Stack gap="md">
                   {data.servers.length ? (
                     // Inset by the header's own padding, so Run sits under its arrow and the names under its title.

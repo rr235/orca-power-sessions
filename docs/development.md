@@ -25,7 +25,7 @@ A new Orca call goes in `src/orca/`. A new request is a type in `src/protocol.ts
 
 Two scripts redraw generated images. Both need Google Chrome.
 
-- `bun scripts/icons.ts` draws the [Lucide](https://lucide.dev/icons) icons in `assets/icons/`, under the [ISC licence](../assets/icons/LICENSE).
+- `bun scripts/icons.ts` draws the icons in `assets/icons/`: [Lucide](https://lucide.dev/icons) ones, under the [ISC licence](../assets/icons/LICENSE), and the project filter's two, drawn in the script.
 - `bun scripts/plugin-page.ts` draws the plugin page screenshots in `assets/plugin-page/` from the captures in `assets/screenshots/`.
 
 The captures show made-up sessions, at twice their CSS size. `assets/cover.png` is `assets/cover.html`
