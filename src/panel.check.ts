@@ -1,12 +1,10 @@
 // `orca plugin check` and `orca plugin shot --scenario` render the panel once per scenario, with
 // every worker request stubbed so no real session reaches the image.
 import { defineCheck } from 'orca/testing'
-import { DEMO, DEMO_USAGE, DEMO_WORKTREES } from './fixtures'
+import { DEMO, DEMO_WORKTREES } from './fixtures'
 
 const requests = {
   'overview.load': () => DEMO,
-  'session.usage': () => DEMO_USAGE,
-  'pr.info': () => ({ 'https://github.com/acme/platform/pull/215': { title: 'Tenant invite emails', state: 'merged' } }),
   'server.start': () => null,
   'server.stop': () => null,
   'action.save': () => null,
@@ -16,15 +14,8 @@ const requests = {
 
 export default defineCheck({
   demo: { requests },
-  details: { requests, storage: { expanded: { p1: true, p2: true } } },
-  pinned: { requests, storage: { pinned: ['p1'], expanded: { p2: true } } },
-  worktrees: { requests: { ...requests, 'overview.load': () => DEMO_WORKTREES }, storage: { expanded: { p1: true } } },
-  chats: {
-    requests: {
-      ...requests,
-      'overview.load': () => ({ ...DEMO, sessions: DEMO.sessions.map((s) => (s.key === 'p2' ? { ...s, key: 'structured-agent-session-p2:leaf-1' } : s)) })
-    }
-  },
+  pinned: { requests, storage: { pinned: ['p1', 'p3'] } },
+  worktrees: { requests: { ...requests, 'overview.load': () => DEMO_WORKTREES } },
   empty: { requests: { ...requests, 'overview.load': () => ({ ...DEMO, sessions: [] }) } },
   noProjects: { requests: { ...requests, 'overview.load': () => ({ ...DEMO, projects: [], sessions: [] }) } },
   noActions: { requests: { ...requests, 'overview.load': () => ({ ...DEMO, servers: [] }) } }

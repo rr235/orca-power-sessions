@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { orderLikeSidebar, parseProjects, parseSessions, pullRequestsOf, workspaceRanks } from './list'
+import { orderLikeSidebar, parseProjects, parseSessions, workspaceRanks } from './list'
 
 const PROJECTS = JSON.stringify({
   result: {
@@ -19,9 +19,9 @@ const PS = JSON.stringify({
         displayName: 'main',
         status: 'active',
         agents: [
-          { paneKey: 'a', agentType: 'claude', state: 'done', hasLivePty: true, conversationName: 'Old', stateStartedAt: 1 },
-          { paneKey: 'b', agentType: 'codex', state: 'working', hasLivePty: null, prompt: 'Fix   the build', stateStartedAt: 2 },
-          { paneKey: 'c', agentType: 'claude', state: 'done', hasLivePty: false, stateStartedAt: 3 }
+          { paneKey: 'a', agentType: 'claude', state: 'done', hasLivePty: true, conversationName: 'Old' },
+          { paneKey: 'b', agentType: 'codex', state: 'working', hasLivePty: null, prompt: 'Fix   the build' },
+          { paneKey: 'c', agentType: 'claude', state: 'done', hasLivePty: false }
         ]
       },
       { worktreeId: 'r-x::/c/x', repoId: 'r-x', displayName: 'feat', status: 'inactive', agents: [{ paneKey: 'd', agentType: 'claude', state: 'done', conversationName: 'Sleeping chat' }] },
@@ -80,23 +80,4 @@ test('lists projects in Orca order with paths and live agent counts', () => {
       ['Acme', null, ['r-x'], 1]
     ]
   )
-})
-
-test('gives each session its own pull requests, the tracked one first', () => {
-  const tracked = { number: 16, url: 'https://x/pull/16', state: 'merged', title: ' Faster ' }
-  const linked = [
-    { type: 'issue', number: 1 },
-    { type: 'pr', number: 12, url: 'https://x/pull/12', origins: [{ tabId: 'tab-a' }] },
-    { type: 'pr', number: 13, url: 'https://x/pull/13', origins: [{ tabId: 'tab-b' }] },
-    { type: 'pr', number: 14, url: 'https://x/pull/14' },
-    { type: 'pr', number: 16, url: 'https://x/pull/16', origins: [{ tabId: 'tab-b' }] }
-  ]
-  const numbers = (tab: string | null) => pullRequestsOf({ linkedPR: tracked, linkedItems: linked }, tab).map((pr) => pr.number)
-  // The tracked pull request was seen only in tab-b, so it is tab-b's alone, as any other link.
-  assert.deepEqual(numbers('tab-a'), [12, 14])
-  assert.deepEqual(numbers('tab-b'), [16, 13, 14])
-  assert.deepEqual(numbers(null), [14])
-  // Seen in no tab, the tracked one belongs to every session of the workspace.
-  assert.deepEqual(pullRequestsOf({ linkedPR: tracked }, 'tab-a')[0], { number: 16, url: 'https://x/pull/16', state: 'merged', title: 'Faster' })
-  assert.deepEqual(pullRequestsOf({}, 'tab-a'), [])
 })

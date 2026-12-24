@@ -4,7 +4,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { activateWorktree } from './commands'
 
 /** A row of the host's `workspace.list`, as far as finding a folder workspace needs it. */
-export type WorkspaceRow = { id: string; kind: 'worktree' | 'folder'; path: string; hostId: string | null }
+type WorkspaceRow = { id: string; kind: 'worktree' | 'folder'; path: string; hostId: string | null }
 
 /**
  * The id of the folder workspace at `path` on this machine, or null when the path is a Git

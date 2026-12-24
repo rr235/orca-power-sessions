@@ -1,26 +1,9 @@
 // Sessions in the panel: a group per project, worktree groups within it, a row per session and
-// its details button.
+// its Favourites star.
 import { Box, env, List, ListItem, plugin, read, set, Text } from 'orca'
 import type { Project, Selected, Session } from '../protocol'
-import { Icon, SessionDetails } from './session-details'
-import {
-  act,
-  actionError,
-  busy,
-  expanded,
-  holdSelected,
-  pinned,
-  pinSession,
-  prInfo,
-  prLoading,
-  revealed,
-  selected,
-  toggleDetails,
-  unpinSession,
-  usage,
-  usageFailed,
-  usageLoading
-} from './state'
+import { Icon } from './icon'
+import { act, actionError, holdSelected, pinned, pinSession, revealed, selected, unpinSession } from './state'
 
 const openProject = (project: Project) =>
   project.path
@@ -54,66 +37,16 @@ async function focusSession(session: Session): Promise<void> {
     set(actionError, `Could not show ${session.title}. ${error instanceof Error && error.message ? error.message : ''}`.trim())
   }
 }
-/** Sends /compact to the session's terminal; a failure says why. */
-const compactSession = (session: Session) =>
-  act(
-    `compact:${session.key}`,
-    () => plugin.request('session.compact', { key: session.key }, { timeoutMs: 20000 }),
-    (error) => `Could not compact ${session.title}. ${error instanceof Error && error.message ? error.message : ''}`.trim()
-  )
-
 // The status dot's slot, in pixels, so every title ends at the same place.
 export const DOT_PX = 16
-
-export function SessionRow({ session, inPinnedArea = false }: { session: Session; inPinnedArea?: boolean }) {
-  const isOpen = inPinnedArea || Boolean(read(expanded)[session.key])
-  return (
-    <Box gap="none">
-      <SessionLine session={session} inPinnedArea={inPinnedArea} />
-      {isOpen ? (
-        <Box direction="row" gap="none" minWidth={0}>
-          <Box width={DETAILS_INDENT_PX} minWidth={DETAILS_INDENT_PX} shrink={false} />
-          <Box grow minWidth={0}>
-            <SessionDetails
-              session={session}
-              stats={read(usage)[session.key]}
-              loading={Boolean(read(usageLoading)[session.key])}
-              readFailed={Boolean(read(usageFailed)[session.key])}
-              info={read(prInfo)}
-              titleLoading={read(prLoading)}
-              compacting={Boolean(read(busy)[`compact:${session.key}`])}
-              onCompact={() => void compactSession(session)}
-              favourite={favouriteOf(session)}
-            />
-          </Box>
-        </Box>
-      ) : null}
-      {/* A gap between an open card and the next session's title. */}
-      {isOpen && !inPinnedArea ? <Box height={16} shrink={false} /> : null}
-    </Box>
-  )
-}
 
 /** Whether Orca names the session's pane: only then does its key stay with it as others end. */
 const pinnable = (session: Session) => !session.key.startsWith(`${session.worktreeId}#`)
 
-/** The details card's Favourites star: red to remove a favourite; none when the session cannot be one. */
-function favouriteOf(session: Session): { on: boolean; onPress: () => void } | null {
-  if (read(pinned).includes(session.key)) {
-    return { on: true, onPress: () => unpinSession(session.key) }
-  }
-  return pinnable(session) ? { on: false, onPress: () => pinSession(session.key) } : null
-}
-
-// How far an open details card sits in from its session's row, in pixels.
-const DETAILS_INDENT_PX = 16
-
-function SessionLine({ session, inPinnedArea = false }: { session: Session; inPinnedArea?: boolean }) {
+export function SessionRow({ session }: { session: Session }) {
   return (
-    // A list row shows the session's tab (terminal or chat) in Orca. At the right, the chevron that
-    // toggles the details. In the Favourites area the details always show, so the row has no
-    // chevron; an empty slot keeps the titles' ends aligned. The chevron stays beside the ListItem
-    // so controls are not nested.
+    // A list row shows the session's tab (terminal or chat) in Orca. At the right, the star that adds
+    // it to Favourites or removes it, beside the ListItem so controls are not nested.
     // Every row is one line that truncates. Only the title of the tab Orca shows is in normal text,
     // with no background.
     <Box direction="row" align="center" gap="none" minWidth={0}>
@@ -140,25 +73,30 @@ function SessionLine({ session, inPinnedArea = false }: { session: Session; inPi
           </ListItem>
         </List>
       </Box>
-      {inPinnedArea ? <Box width={CHEVRON_SLOT_PX} minWidth={CHEVRON_SLOT_PX} shrink={false} /> : <DetailsButton session={session} />}
+      <FavouriteStar session={session} />
     </Box>
   )
 }
 
-// The chevron's width with its row's side padding, which a Favourites row keeps empty.
-const CHEVRON_SLOT_PX = 28
+// The star's width with its row's side padding, which a session without one keeps empty.
+const STAR_SLOT_PX = 28
 
-// The chevron that shows or hides a session's details: a muted PNG in a pressable row,
-// since Orca's IconButton has no size under 24px.
-function DetailsButton({ session }: { session: Session }) {
-  const isOpen = Boolean(read(expanded)[session.key])
+/**
+ * The star that adds the session to Favourites or, filled while it is one, removes it; an empty slot
+ * when it cannot be one. A muted PNG in a pressable row: Orca's own star has no filled version.
+ */
+function FavouriteStar({ session }: { session: Session }) {
+  const on = read(pinned).includes(session.key)
+  if (!on && !pinnable(session)) {
+    return <Box width={STAR_SLOT_PX} minWidth={STAR_SLOT_PX} shrink={false} />
+  }
   return (
     <Box shrink={false}>
       <List>
-        <ListItem onPress={() => toggleDetails(session.key)}>
+        <ListItem onPress={() => (on ? unpinSession(session.key) : pinSession(session.key))}>
           <Icon
-            src={`assets/details/chevron-${isOpen ? 'down' : 'right'}-${env.theme.colorScheme}.png`}
-            alt={`${isOpen ? 'Hide' : 'Show'} details of ${session.title}`}
+            src={`assets/icons/star${on ? '-filled' : ''}-${env.theme.colorScheme}.png`}
+            alt={on ? `Remove ${session.title} from Favourites` : `Add ${session.title} to Favourites`}
             px={12}
           />
         </ListItem>
@@ -251,7 +189,7 @@ function WorktreeGroup({ worktree }: { worktree: Worktree }) {
       <List>
         <ListItem>
           <Box direction="row" align="center" gap="xs" minWidth={0}>
-            <Icon src={`assets/details/worktree-${env.theme.colorScheme}.png`} alt="Worktree" px={11} />
+            <Icon src={`assets/icons/worktree-${env.theme.colorScheme}.png`} alt="Worktree" px={11} />
             <Box grow minWidth={0}>
               <Text size="xs" muted={read(selected)?.worktreeId !== worktree.key} truncate>
                 {worktree.name}

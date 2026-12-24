@@ -2,7 +2,7 @@
 // the tests feed it fixtures.
 import { listProjects, listRepos, listWorkspaces } from '../orca/commands'
 import { result } from '../orca/json'
-import type { AgentState, Project, PullRequest, Session } from '../protocol'
+import type { AgentState, Project, Session } from '../protocol'
 
 type ProjectRow = {
   id?: string
@@ -20,30 +20,21 @@ type AgentRow = {
   taskTitle?: string | null
   displayName?: string | null
   prompt?: string | null
-  stateStartedAt?: number
-  toolName?: string | null
-  toolInput?: unknown
-  mainAgent?: { outcome?: string } | null
 }
-export type PsRow = {
+type PsRow = {
   worktreeId?: string
   repoId?: string
   repo?: string
   displayName?: string
   status?: string
-  branch?: string | null
   path?: string | null
   /** The Orca bot the workspace is under, such as its home folder; the panel leaves bots out. */
   bot?: string | null
   /** The workspace's place when the sidebar is sorted manually; `manualOrder` wins when set. */
   manualOrder?: number | null
   sortOrder?: number | null
-  linkedPR?: { number?: number; url?: string; state?: string; title?: string } | null
-  /** `origins` are the session tabs a link was seen in. */
-  linkedItems?: { type?: string; number?: number; url?: string; origins?: { tabId?: string }[] }[]
   agents?: AgentRow[]
 }
-
 
 // Agent icon files shipped in assets/agents/, by Orca's agent type.
 const AGENT_ICONS = new Set(['claude', 'codex'])
@@ -51,45 +42,6 @@ const STATES: readonly AgentState[] = ['working', 'blocked', 'waiting', 'done']
 
 export const agentIcon = (agent: string | null): string | null =>
   agent && AGENT_ICONS.has(agent) ? `assets/agents/${agent}.png` : null
-
-const DETAIL_CHARS = 280
-
-/** Text for the details view: one paragraph, Markdown emphasis and code marks dropped, capped. */
-export function detailText(value: unknown, max = DETAIL_CHARS): string | null {
-  const text = (typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value))
-    .replace(/\*\*|__|`/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return text ? (text.length > max ? `${text.slice(0, max - 1)}…` : text) : null
-}
-
-/**
- * The pull requests of one session: the one Orca tracks for the workspace's branch first, then the
- * others linked to the workspace. A link belongs to the session tabs it was seen in (its origins),
- * or to the whole workspace when it has none; so does the tracked one, since a main checkout's
- * branch, and with it the tracked pull request, changes under sessions that never worked on it.
- * `tab` is the session's tab id, the pane key before its `:`.
- */
-export function pullRequestsOf(row: PsRow, tab: string | null): PullRequest[] {
-  const links = (row.linkedItems ?? []).filter(
-    (item): item is typeof item & { url: string; number: number } => item.type === 'pr' && Boolean(item.url) && typeof item.number === 'number'
-  )
-  const ours = (url: string) => {
-    const tabs = (links.find((item) => item.url === url)?.origins ?? []).map((origin) => origin.tabId).filter(Boolean)
-    return !tabs.length || (tab !== null && tabs.includes(tab))
-  }
-  const prs: PullRequest[] = []
-  const tracked = row.linkedPR
-  if (tracked?.url && typeof tracked.number === 'number' && ours(tracked.url)) {
-    prs.push({ number: tracked.number, url: tracked.url, state: tracked.state ?? null, title: tracked.title?.trim() || null })
-  }
-  for (const item of links) {
-    if (item.url !== tracked?.url && !prs.some((pr) => pr.url === item.url) && ours(item.url)) {
-      prs.push({ number: item.number, url: item.url, state: null, title: null })
-    }
-  }
-  return prs
-}
 
 /** A label for an agent session: its conversation name, else its task or the start of its prompt. */
 function titleOf(agent: AgentRow, workspace: string): string {
@@ -138,16 +90,7 @@ export function parseSessions(psJson: string, projectsJson: string): Session[] {
           agentIcon: agentIcon(type),
           title: titleOf(agent, workspace),
           state,
-          since: agent.stateStartedAt ?? 0,
-          branch: row.branch?.replace(/^refs\/heads\//, '') || null,
-          path: row.path || null,
-          // The tool only means something while the agent works; a finished one keeps its last.
-          tool:
-            state === 'working' && agent.toolName
-              ? [agent.toolName, detailText(agent.toolInput, 80)].filter(Boolean).join(': ')
-              : null,
-          outcome: agent.mainAgent?.outcome ?? null,
-          prs: pullRequestsOf(row, agent.paneKey?.split(':')[0] ?? null)
+          path: row.path || null
         }
       })
   })
