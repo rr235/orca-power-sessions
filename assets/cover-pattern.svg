@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 280 280">
   <!-- One tile of the cover's background: hex nuts, a bolt, a washer, a screw head and rivets. -->
-  <g fill="none" stroke="#27272c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <g fill="none" stroke="#d3d0ca" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
     <g transform="translate(48 52) rotate(12)">
       <polygon points="22,0 11,19.05 -11,19.05 -22,0 -11,-19.05 11,-19.05"/>
       <circle r="9.9"/>
@@ -28,7 +28,7 @@
       <circle r="6.75"/>
     </g>
   </g>
-  <g fill="#27272c">
+  <g fill="#d3d0ca">
     <circle cx="122" cy="128" r="4"/>
     <circle cx="256" cy="20" r="4"/>
     <circle cx="20" cy="258" r="4"/>

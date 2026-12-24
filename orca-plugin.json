@@ -3,7 +3,7 @@
   "id": "power-sessions",
   "name": "Power Sessions",
   "version": "0.2.5",
-  "description": "A minimal view for your open Claude and Codex sessions and quick actions. Favourite sessions to track their tokens and context, and run several commands in one click.",
+  "description": "A minimal view for your open Claude and Codex sessions and quick actions. Keep the sessions you follow in Favourites, and run several commands in one click.",
   "author": {
     "name": "rr235",
     "url": "https://github.com/rr235"
@@ -18,32 +18,22 @@
   "screenshots": [
     {
       "path": "assets/plugin-page/1-sessions.png",
-      "alt": "The Sessions list in a dark theme: four projects with their Claude and Codex sessions, two marked with a green dot, each with a details chevron",
+      "alt": "The Sessions list in a dark theme: four projects with their Claude and Codex sessions, two marked with a green dot, each with a star",
       "caption": "Every open Claude and Codex session, grouped by project and workspace. A green dot marks a working agent."
     },
     {
-      "path": "assets/plugin-page/2-session-details.png",
-      "alt": "Session details in a dark theme: active, Opus 5.5 High, 3.4M tokens, a context bar at 182k of 1M, turn counts, a branch and two pull requests",
-      "caption": "Expand a session for its status, model, tokens, context, turns, branch and pull requests. Compact it from there."
+      "path": "assets/plugin-page/2-favourites.png",
+      "alt": "Favourites in a dark theme: two sessions with a filled star, above the Sessions list where the same two have a filled star",
+      "caption": "Star a session to keep it under Favourites, above the list."
     },
     {
-      "path": "assets/plugin-page/3-favourites.png",
-      "alt": "The Favourites section in a dark theme: an active and a failed session with their details open and a red star on each",
-      "caption": "Star a session to keep its details open under Favourites, above the list."
-    },
-    {
-      "path": "assets/plugin-page/4-warnings.png",
-      "alt": "Three session details in a dark theme: 27 turns in the warning colour, Fable 5.2 in the warning colour, and 38 turns in red",
-      "caption": "Fable and Astra model names and conversations above 20 turns show in the warning colour; above 35 turns, in red."
-    },
-    {
-      "path": "assets/plugin-page/5-quick-actions.png",
+      "path": "assets/plugin-page/3-quick-actions.png",
       "alt": "Quick actions in a dark theme: two running actions with terminal, open and stop buttons, and four stopped ones with a run button",
       "caption": "Quick actions run and stop your commands, show their terminal and open their URL. Each can have an emoji icon."
     },
     {
-      "path": "assets/plugin-page/6-add-action.png",
-      "alt": "The Add new action form in a dark theme: the project Mobile App, a rocket icon, the name Release build, three steps and an optional URL",
+      "path": "assets/plugin-page/4-add-action.png",
+      "alt": "The Add new action form in a dark theme: the project Mobile App, a rocket icon, the name Release build, three steps, an optional URL and the split pane choice",
       "caption": "Save one or more commands as a quick action: pick the project, then add a name, an icon and the steps."
     }
   ],

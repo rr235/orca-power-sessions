@@ -15,11 +15,9 @@ type Capture = { file: string; height?: number }
 /** Page name -> its colour scheme and the captures on it, left to right. */
 const PAGES: Record<string, { scheme: Scheme; captures: Capture[] }> = {
   '1-sessions': { scheme: 'dark', captures: [{ file: 'sessions-dark.png' }] },
-  '2-session-details': { scheme: 'dark', captures: [{ file: 'session-details-dark.png' }] },
-  '3-favourites': { scheme: 'dark', captures: [{ file: 'favourites-dark.png' }] },
-  '4-warnings': { scheme: 'dark', captures: [{ file: 'turns-warning-dark.png' }, { file: 'model-warning-dark.png' }] },
-  '5-quick-actions': { scheme: 'dark', captures: [{ file: 'quick-actions-dark.png' }] },
-  '6-add-action': { scheme: 'dark', captures: [{ file: 'add-action-dark.png' }] }
+  '2-favourites': { scheme: 'dark', captures: [{ file: 'favourites-dark.png' }] },
+  '3-quick-actions': { scheme: 'dark', captures: [{ file: 'quick-actions-dark.png' }] },
+  '4-add-action': { scheme: 'dark', captures: [{ file: 'add-action-dark.png' }] }
 }
 
 /** The page behind the captures, and the line around each one. */
@@ -30,8 +28,8 @@ const COLORS: Record<Scheme, { page: string; line: string; shadow: string }> = {
 
 const WIDTH = 1600
 const HEIGHT = 1000
-// A capture is 480px wide: a 400px panel captured at 1.2 zoom. At 1.5 times, two fit side by side.
-const SCALE = 1.5
+// A capture is 826px wide, a 413px panel at twice its CSS size. At 0.8 times, the tallest one fits the page.
+const SCALE = 0.8
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 const root = join(import.meta.dir, '..')

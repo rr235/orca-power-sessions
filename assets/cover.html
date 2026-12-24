@@ -7,20 +7,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
   :root {
+    --page: #eceae6;
     --bg: #131315;
     --line: #27272c;
     --ink: #f4f1ec;
     --muted: #a8a6a2;
     --rule: rgba(255, 255, 255, 0.12);
     --accent: #ff7a2e;
-    --shadow: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 30px 70px rgba(0, 0, 0, 0.7);
+    --shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 24px 56px rgba(30, 26, 20, 0.32);
     --logo-shadow: rgba(0, 0, 0, 0.6);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1600px; height: 1000px; overflow: hidden; }
-  /* Flat near-black with a repeating line drawing of nuts and bolts. */
+  /* Flat light grey with a repeating line drawing of nuts and bolts. */
   body {
-    background: var(--bg) url(cover-pattern.svg);
+    background: var(--page) url(cover-pattern.svg);
     color: var(--ink);
     font-family: 'Geist', system-ui, sans-serif;
     font-weight: 400;
@@ -30,14 +31,14 @@
     padding: 0 60px 0 56px;
     gap: 30px;
   }
-  /* The text sits on a plain plate, riveted at the corners, so the pattern stays behind it. */
+  /* The text sits on a plain dark plate, riveted at the corners, so the pattern stays behind it. */
   .copy {
     display: flex;
     flex-direction: column;
     gap: 30px;
     justify-content: center;
-    /* As tall as the session list beside it: the capture is 660x1208, shown 380px wide. */
-    height: calc(380px * 1208 / 660);
+    /* As tall as the session list beside it: the capture is 660x1108, shown 380px wide. */
+    height: calc(380px * 1108 / 660);
     padding: 0 36px;
     background:
       radial-gradient(circle, var(--line) 5px, transparent 5.5px) 14px 14px / 12px 12px no-repeat,
@@ -72,8 +73,8 @@
     <p class="lede">A minimal view for your open sessions and quick actions.</p>
     <ol>
       <li>Every Claude and Codex session in one short list</li>
-      <li>Favourite sessions to track their performance</li>
-      <li>Model, tokens, context and turns at a glance</li>
+      <li>Favourites keep the sessions you follow on top</li>
+      <li>Jump to any session in one click</li>
       <li>Run several commands as one quick action</li>
     </ol>
   </section>
