@@ -21,7 +21,10 @@ test('saving an open JSON editor preserves a running action added elsewhere', as
   try {
     await view.press({ label: 'Edit actions as JSON' })
     actions.push({ ...action, id: 'new', name: 'New' })
-    await view.press({ label: 'Refresh sessions' })
+    // The second report from the same workspace reloads the panel.
+    await view.emit('workspace.changed', { context: { workspaceId: 'wt_a', branch: 'main', displayName: 'Workspace A', terminals: [] } })
+    await view.emit('workspace.changed', { context: { workspaceId: 'wt_a', branch: 'main', displayName: 'Workspace A', terminals: [] } })
+    assert.ok(view.find({ type: 'Text', text: 'New' }), 'the panel reloaded')
     await view.press({ type: 'Button', text: 'Save' })
     assert.equal(view.find({ type: 'Textarea', label: 'Quick actions JSON' }), null)
     assert.deepEqual(actions.map((a) => a.id), ['old', 'new'])

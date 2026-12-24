@@ -82,48 +82,8 @@ export type Session = {
   agentIcon: string | null
   title: string
   state: AgentState
-  since: number
-  /** Details shown when the session is expanded; null when Orca does not report them. */
-  branch: string | null
+  /** Its checkout; null when Orca does not report it. */
   path: string | null
-  /** The tool a working agent is running, such as `Bash: bun test`. */
-  tool: string | null
-  /** How the agent's last turn ended: `success`, `failure`, `interruption`, ... */
-  outcome: string | null
-  /** The pull requests linked to the session's workspace, the one Orca tracks first. */
-  prs: PullRequest[]
-}
-
-export type PullRequest = { number: number; url: string; state: string | null; title: string | null }
-
-/** What `gh` reads of a pull request; `state` is lowercase: `open`, `merged` or `closed`. */
-export type PullRequestInfo = { title: string; state: string | null }
-
-/** Tokens used: input read fresh (or written to the cache), input read from the cache, and output. */
-export type TokenSplit = { input: number; cached: number; output: number }
-
-/** What a session's transcript says it ran on: null when the agent did not record it. */
-export type SessionUsage = {
-  /** The model id, such as `claude-opus-5-5` or `gpt-6.1-sol`. */
-  model: string | null
-  /** The reasoning effort, such as `high`. */
-  effort: string | null
-  /** Tokens the session has used so far: input, cached input and output. */
-  tokens: number | null
-  /** The same tokens split by kind, when the agent records them. */
-  tokenSplit: TokenSplit | null
-  /** Tokens in the context window at the last turn. */
-  context: number | null
-  /** The context window's size: recorded by Codex, known per model for Claude. */
-  contextWindow: number | null
-  /** Prompts the person has sent, in all and since the last compaction. */
-  turns: number | null
-  turnsSinceCompaction: number | null
-  /** How often the context was compacted. */
-  compactions: number | null
-  /** Tools the agent called in its main thread, in all and since the last compaction. */
-  toolCalls: number | null
-  toolCallsSinceCompaction: number | null
 }
 
 /**
@@ -138,10 +98,6 @@ declare module 'orca' {
   interface PluginRequests {
     /** Quick actions with their terminals, projects and live agent sessions. */
     'overview.load': { output: Overview }
-    /** Model, effort, token and context use for these sessions, by session key; unknown sessions are left out. */
-    'session.usage': { input: { keys: string[] }; output: Record<string, SessionUsage> }
-    /** Title and state of these pull requests, by URL; ones `gh` cannot read are left out. */
-    'pr.info': { input: { urls: string[] }; output: Record<string, PullRequestInfo> }
     /** Runs the quick action's command, in its terminal when still open, else in a new one beside the
      *  project's other open action terminals, or in its own tab with `newTab`; when its dev server already answers, shows its terminal instead. */
     'server.start': { input: { id: string }; output: null }
@@ -155,8 +111,6 @@ declare module 'orca' {
     'action.replaceAll': { input: { actions: QuickActionInput[]; shown: string[] }; output: null }
     /** Removes a quick action; a terminal it runs in stays open. */
     'action.delete': { input: { id: string }; output: null }
-    /** Sends `/compact` to the session's terminal. Rejects for a chat, which Orca offers no way to compact. */
-    'session.compact': { input: { key: string }; output: null }
     /** The workspace Orca's window shows, without its tab, or null when no workspace is focused. */
     'session.selected': { output: Selected | null }
     /** Shows a session's workspace and, for a terminal session, brings its terminal to the front. */

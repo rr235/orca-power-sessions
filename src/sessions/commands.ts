@@ -1,23 +1,13 @@
-// What the panel asks of a session or a workspace: compact a session, focus its tab, read the
-// workspace on screen, and open a workspace.
+// What the panel asks of a session or a workspace: focus a session's tab, read the workspace on
+// screen, and open a workspace.
 import type { OrcaWorkerApi } from 'orca/worker'
 import { activeWorkspace, hasOpenTabs } from '../orca/agents'
-import { launchAgent, listTerminals, listWorkspaces, newTabAgent, sendToTerminal, switchTerminal } from '../orca/commands'
+import { launchAgent, listTerminals, listWorkspaces, newTabAgent, switchTerminal } from '../orca/commands'
 import { terminalOfPane } from '../orca/terminals'
 import { folderOf, show, showWorkspace } from '../orca/workspaces'
 import type { Selected } from '../protocol'
 
 export function sessionCommands(orca: OrcaWorkerApi) {
-  /** Runs /compact in a terminal agent. Orca offers no way to run it in a chat. */
-  async function compact(key: string): Promise<null> {
-    const terminal = terminalOfPane(await listTerminals(), key)
-    if (!terminal) {
-      throw Object.assign(new Error('Only a terminal session can be compacted from here.'), { code: 'invalid_params' })
-    }
-    await sendToTerminal(terminal, '/compact')
-    return null
-  }
-
   /** Shows the session's workspace, then its terminal; a chat's tab cannot be chosen, so its workspace shows. */
   async function focus(key: string, path: string): Promise<null> {
     await showWorkspace(orca, path)
@@ -76,5 +66,5 @@ export function sessionCommands(orca: OrcaWorkerApi) {
     })
   }
 
-  return { compact, focus, selected, open }
+  return { focus, selected, open }
 }

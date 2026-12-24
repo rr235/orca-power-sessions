@@ -333,7 +333,7 @@ export function ActionForm({ id, actions, projects }: { id: string | null; actio
     set(formError, null)
   }
   return (
-    // A card like the session details, so the form stands apart from the actions above it.
+    // A card, so the form stands apart from the actions above it.
     <Box background="accent" radius="lg" padding="sm" gap="md" margin="xs">
       <Box gap="xs">
         <Text size="sm">{action ? 'Edit action' : 'Add new action'}</Text>

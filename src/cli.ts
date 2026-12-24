@@ -10,10 +10,8 @@ const ORCA_CLI = process.env.ORCA_CLI_COMMAND
     ? ['orca-ide']
     : ['orca', '/Applications/Orca.app/Contents/Resources/bin/orca']
 
-// gh reads pull request titles, from Homebrew's install location when it is not on PATH.
 const CANDIDATES = {
   orca: ORCA_CLI,
-  gh: ['gh', '/opt/homebrew/bin/gh', '/usr/local/bin/gh'],
   // lsof and ps find the terminal a server started outside the panel runs in.
   lsof: ['lsof', '/usr/sbin/lsof', '/usr/bin/lsof'],
   ps: ['ps', '/bin/ps', '/usr/bin/ps']

@@ -1,7 +1,5 @@
 // A made-up overview for tests, `orca plugin check` and screenshots, so no real session shows.
-import type { Overview, ActionStatus, SessionUsage } from './protocol'
-
-const now = Date.now()
+import type { Overview, ActionStatus } from './protocol'
 
 const action = (id: string, name: string, steps: string[], projectId: string | null, url: string | null, up: boolean, terminal: string | null = null): ActionStatus => ({
   id,
@@ -34,15 +32,7 @@ export const DEMO: Overview = {
       agentIcon: 'assets/agents/claude.png',
       title: 'Onboarding checklist for new tenants',
       state: 'working',
-      since: now - 4 * 60 * 1000,
-      branch: 'issue-212-onboarding',
-      path: '/w/platform',
-      tool: 'Bash: bun test onboarding',
-      outcome: null,
-      prs: [
-        { number: 212, url: 'https://github.com/acme/platform/pull/212', state: 'open', title: 'Onboarding checklist for new tenants' },
-        { number: 215, url: 'https://github.com/acme/platform/pull/215', state: null, title: null }
-      ]
+      path: '/w/platform'
     },
     {
       key: 'p2',
@@ -54,12 +44,7 @@ export const DEMO: Overview = {
       agentIcon: 'assets/agents/codex.png',
       title: 'Review search ranking change',
       state: 'waiting',
-      since: now - 12 * 60 * 1000,
-      branch: 'main',
-      path: '/w/kb',
-      tool: null,
-      outcome: null,
-      prs: []
+      path: '/w/kb'
     },
     {
       key: 'p3',
@@ -71,12 +56,7 @@ export const DEMO: Overview = {
       agentIcon: 'assets/agents/claude.png',
       title: 'Draft post layout',
       state: 'done',
-      since: now - 50 * 60 * 1000,
-      branch: 'main',
-      path: '/w/blog',
-      tool: null,
-      outcome: 'success',
-      prs: []
+      path: '/w/blog'
     }
   ],
   projects: [
@@ -107,23 +87,12 @@ export const DEMO_WORKTREES: Overview = {
       agentIcon: 'assets/agents/codex.png',
       title: 'Release notes for 0.4',
       state: 'done',
-      branch: 'release/0.4',
-      path: '/w/platform-main',
-      tool: null,
-      outcome: 'success',
-      prs: []
+      path: '/w/platform-main'
     },
-    { ...DEMO.sessions[0], key: 'p5', title: 'Review onboarding copy', state: 'waiting', tool: null, prs: [] },
+    { ...DEMO.sessions[0], key: 'p5', title: 'Review onboarding copy', state: 'waiting' },
     ...DEMO.sessions.slice(1)
   ],
   projects: DEMO.projects.map((p) =>
     p.id === PLATFORM ? { ...p, agents: 3 } : p
   )
-}
-
-/** Model, effort, tokens and turns for the demo sessions, by key. */
-export const DEMO_USAGE: Record<string, SessionUsage> = {
-  p1: { model: 'claude-opus-5-5', effort: 'high', tokens: 2_905_294, tokenSplit: { input: 152_394, cached: 2_714_700, output: 38_200 }, context: 121_400, contextWindow: 1_000_000, turns: 40, turnsSinceCompaction: 24, compactions: 3, toolCalls: 186, toolCallsSinceCompaction: 48 },
-  p2: { model: 'gpt-6.1-sol', effort: 'xhigh', tokens: 412_800, tokenSplit: { input: 60_000, cached: 340_000, output: 12_800 }, context: 98_500, contextWindow: 258_400, turns: 4, turnsSinceCompaction: 4, compactions: 0, toolCalls: 23, toolCallsSinceCompaction: 23 },
-  p3: { model: null, effort: null, tokens: null, tokenSplit: null, context: null, contextWindow: null, turns: null, turnsSinceCompaction: null, compactions: null, toolCalls: null, toolCallsSinceCompaction: null }
 }
