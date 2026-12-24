@@ -24,8 +24,10 @@ Feature and fix PRs wait on `main` until the next release. Merging a release PR 
 
 ## Release notes
 
-- Start with `## Power Sessions X.Y.Z` and one sentence on what changed for users.
-- Add a bullet per user-visible change.
+- Start with `## Power Sessions X.Y.Z` and one short sentence on what the release means for users.
+- Add one short bullet per user-visible change, starting with a verb such as Added, Removed, Replaced or Fixed.
+- Say what changed, not how it works: that belongs in `README.md` and `docs/features.md`. Give a reason only for a removal, in one sentence.
+- Follow [0.3.0](release-notes/0.3.0.md) as the model.
 - When a release adds a plugin capability, end by naming each one. Say nothing about capabilities otherwise.
 
 The catalog pins each tag. Never move or reuse a tag: the workflow skips a version that already has one, so a mistake ships as the next patch release.
