@@ -1,6 +1,6 @@
 // Sessions in the panel: a group per project, worktree groups within it, a row per session and
 // its Favourites star.
-import { Box, env, List, ListItem, plugin, read, set, Text } from 'orca'
+import { Box, env, List, ListItem, plugin, read, set, Text, type WithChildren } from 'orca'
 import type { Project, Selected, Session } from '../protocol'
 import { Icon } from './icon'
 import { act, actionError, holdSelected, pinned, pinSession, revealed, selected, unpinSession } from './state'
@@ -105,6 +105,21 @@ function FavouriteStar({ session }: { session: Session }) {
   )
 }
 
+// How far sessions sit in from the name above them, in pixels.
+const INDENT_PX = 12
+
+/** Sessions under a heading: in from the left only, so their stars stay at the panel's right edge. */
+export function Indented({ children }: WithChildren) {
+  return (
+    <Box direction="row" gap="none" minWidth={0} shrink={false}>
+      <Box width={INDENT_PX} minWidth={INDENT_PX} shrink={false} />
+      <Box grow minWidth={0} gap="none">
+        {children}
+      </Box>
+    </Box>
+  )
+}
+
 type Group = { key: string; project: Project | null; name: string; sessions: Session[] }
 
 /**
@@ -152,11 +167,11 @@ export function ProjectGroup({ group }: { group: Group }) {
         </ListItem>
       </List>
       {group.sessions.length ? (
-        <Box gap="none" paddingX="md">
+        <Indented>
           {worktreeGrouped(group)
             ? byWorktree(group.sessions).map((worktree) => <WorktreeGroup key={worktree.key} worktree={worktree} />)
             : group.sessions.map((session) => <SessionRow key={session.key} session={session} />)}
-        </Box>
+        </Indented>
       ) : null}
     </Box>
   )
@@ -178,9 +193,6 @@ export function byWorktree(sessions: Session[]): Worktree[] {
 /** Whether a project's sessions sit under their worktree: when they run in more than one. */
 const worktreeGrouped = (group: Group) => new Set(group.sessions.map((s) => s.worktreeId)).size > 1
 
-// How far a worktree's sessions sit in from its name, in pixels.
-const WORKTREE_INDENT_PX = 12
-
 function WorktreeGroup({ worktree }: { worktree: Worktree }) {
   return (
     <Box gap="none">
@@ -198,14 +210,11 @@ function WorktreeGroup({ worktree }: { worktree: Worktree }) {
           </Box>
         </ListItem>
       </List>
-      <Box direction="row" gap="none" minWidth={0}>
-        <Box width={WORKTREE_INDENT_PX} minWidth={WORKTREE_INDENT_PX} shrink={false} />
-        <Box grow minWidth={0}>
-          {worktree.sessions.map((session) => (
-            <SessionRow key={session.key} session={session} />
-          ))}
-        </Box>
-      </Box>
+      <Indented>
+        {worktree.sessions.map((session) => (
+          <SessionRow key={session.key} session={session} />
+        ))}
+      </Indented>
     </Box>
   )
 }

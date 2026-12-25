@@ -12,8 +12,13 @@ const FAVOURITES_NOTE = 'Press the star beside a session to add it here.'
 
 type View = Awaited<ReturnType<typeof mount>>
 
-/** The dropdown beside Sessions. */
-const FILTER = { type: 'Select', label: 'Projects to show' } as const
+/** The filter beside Sessions, and its two buttons. */
+const FILTER = { type: 'Toolbar', label: 'Projects to show' } as const
+const filterImage = (view: View, name: string) => view.findAll({ type: 'Image' }).find((i) => String(i.props.alt).replace(', selected', '') === name)
+const filterButton = (view: View, name: 'All projects' | 'Active projects') => {
+  const image = filterImage(view, name)
+  return image && view.findAll({ type: 'ListItem' }).find((row) => image.path.startsWith(row.path))
+}
 
 /** Every star's image, in the order on screen: its alt says what pressing it does. */
 const starImages = (view: View) => view.findAll({ type: 'Image' }).filter((image) => /\/star(-filled)?-(dark|light)\.png$/.test(String(image.props.src)))
@@ -257,25 +262,32 @@ test('a session whose pane Orca does not name has no star', async () => {
   }
 })
 
-test('the dropdown shows only active projects, then all of them again', async () => {
+test('the project filter shows only active projects, then all of them again', async () => {
   mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
   const host = mockHost({ requests: { 'overview.load': () => DEMO } })
   const view = await mount(panel, { host })
   const flashes = () => view.findAll({ type: 'Text', text: '●' }).filter((dot) => dot.props.muted === true)
   try {
     await view.settled()
-    const filter = () => view.find(FILTER)?.props
-    assert.deepEqual((filter()?.options as { label: string }[]).map((o) => o.label), ['All', 'Active'])
-    assert.equal(filter()?.value, 'all')
+    /** Whether All projects, then Active projects, is the chosen one. */
+    const chosen = () =>
+      ['All projects', 'Active projects'].map((name) => {
+        const image = filterImage(view, name)?.props
+        const named = String(image?.alt).endsWith(', selected')
+        assert.equal(String(image?.src).includes('-selected-'), named, `${name}: the brighter icon and the name agree`)
+        return named
+      })
+    assert.deepEqual(chosen(), [true, false])
     assert.ok(view.find({ type: 'Text', text: 'CRM' }) && view.find({ type: 'Text', text: 'Planner' }), 'all projects show at first')
-    await view.select(FILTER, 'active')
+    await view.press(filterButton(view, 'Active projects')!)
     assert.equal(view.find({ type: 'Text', text: 'CRM' }), null, 'a project without sessions hides')
     assert.equal(view.find({ type: 'Text', text: 'Planner' }), null)
     assert.ok(view.find({ type: 'Text', text: 'Platform' }) && view.find({ type: 'Text', text: 'Personal Blog' }), 'projects with sessions stay')
-    assert.equal(filter()?.value, 'active')
+    assert.deepEqual(chosen(), [false, true])
     assert.equal(view.persisted.plugin.projectsWithSessionsOnly, true, 'the choice is remembered')
     assert.equal(flashes().length, 0, 'no flash while hiding')
-    await view.select(FILTER, 'all')
+    await view.press(filterButton(view, 'All projects')!)
+    assert.deepEqual(chosen(), [true, false])
     assert.ok(view.find({ type: 'Text', text: 'CRM' }), 'all projects show again')
     const shown = flashes()
     assert.equal(shown.length, 2, 'a grey dot on each project shown again, and only those')
@@ -304,7 +316,7 @@ test('says why Sessions is empty when no project has a session and the filter is
   const view = await mount(panel, { host })
   try {
     await view.settled()
-    await view.select(FILTER, 'active')
+    await view.press(filterButton(view, 'Active projects')!)
     assert.equal(view.find({ type: 'Text', text: 'CRM' }), null)
     assert.ok(view.find({ text: /^No project has a session\./ }), 'a line says so')
     assert.deepEqual(view.errors, [])
@@ -323,7 +335,7 @@ test('explains how to add a project while Orca has none', async () => {
     const actions = view.find({ type: 'Text', text: 'Quick actions' })
     assert.ok(note && sessions && actions && sessions.path < note.path && note.path < actions.path, 'the note sits inside Sessions')
     assert.equal(view.find({ type: 'Text', text: 'Favourites' }), null, 'Favourites hides without projects')
-    assert.equal(view.find(FILTER), null, 'and so does the dropdown')
+    assert.equal(view.find(FILTER), null, 'and so does the project filter')
     assert.ok(view.find({ text: /^1\. Open the workspaces sidebar, click on the add project/ }) && view.find({ text: /^2\. Choose Browse folder/ }) && view.find({ text: /^3\. Start a session/ }), 'with numbered steps')
     const described = view.findAll({ type: 'Text', text: 'All sessions are grouped by Orca projects.' })
     assert.equal(described.length, 1, 'the description shows once')
@@ -547,13 +559,13 @@ test('edits, adds and deletes quick actions', async () => {
     assert.ok(view.findAll({ type: 'Text', text: '●' }).some((d) => d.props.tone === 'success' && d.path > (header()?.path ?? '')), 'the dot stays while closed')
     await view.press(header() as never)
     allInView()
-    // Sessions opens and closes the same way; its dropdown stays while closed.
+    // Sessions opens and closes the same way; its filter stays while closed.
     const sessionsHeader = () => view.find({ type: 'ListItem', text: /Sessions/ })
     assert.equal(sessionsHeader()?.props.icon, 'expand', 'Sessions open: the arrow points down')
     await view.press(sessionsHeader() as never)
     assert.equal(sessionsHeader()?.props.icon, 'next', 'Sessions closed: the arrow points right')
     assert.equal(view.find({ text: 'Onboarding checklist for new tenants' }), null, 'Sessions closed: no sessions')
-    assert.ok(view.find(FILTER), 'the dropdown stays while closed')
+    assert.ok(view.find(FILTER), 'the filter stays while closed')
     assert.ok(view.find({ label: 'Run Primer' }), 'Quick actions stay while Sessions is closed')
     await view.press(sessionsHeader() as never)
     allInView()

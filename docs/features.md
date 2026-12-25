@@ -13,7 +13,7 @@ Orca bots are left out.
 - **Working at a glance**: a green dot marks an agent that is working.
 - **Jump to a session**: click a session to show its terminal tab, or a chat's workspace. Click a project to open its main checkout.
 - **Where you are**: the project, workspace and session Orca shows are in normal text, the rest muted.
-- **Hide empty projects**: choose **Active** in the dropdown beside **Sessions** to list only the projects that have a session, or **All** to show every project.
+- **Hide empty projects**: beside **Sessions**, press **Active projects** (the icon with one bright row) to list only the projects that have a session, or **All projects** (the list icon) to show every project.
 - **Always current**: the panel reloads on its own.
 
 <img src="../assets/screenshots/sessions-dark.png" alt="Sessions grouped by project and workspace" width="413">
