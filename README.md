@@ -1,5 +1,8 @@
 # Power Sessions
 
+> [!IMPORTANT]
+> **Deprecated.** Power Sessions is no longer supported. Existing versions will continue to work, but no new versions will be released. Use [Task Radar](https://github.com/rr235/orca-task-launcher) (previously Task Launcher) instead.
+
 A minimal view for your open Claude and Codex sessions and your quick actions, in one Orca side panel.
 Keep the sessions you follow in Favourites, above the list, and run several commands as one quick
 action.
