@@ -1,6 +1,6 @@
 # Power Sessions (deprecated)
 
-Power Sessions has moved to **[Task Radar](https://github.com/rr235/orca-task-launcher)** (previously Task Launcher).
+Power Sessions has moved to **[Task Radar](https://github.com/rr235/orca-task-radar)**.
 
 Task Radar is an HTML plugin, while Power Sessions uses Orca's built-in panel components. HTML
 enables faster feature rollouts and a richer UI.
